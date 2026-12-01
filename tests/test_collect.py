@@ -624,3 +624,17 @@ def test_claude_at_the_usage_limit_is_waiting_with_reason_limited(tmp_path):
     assert (new["%20"]["status"], new["%20"]["reason"], new["%20"]["limit"]) == ("waiting", "limited", LIMIT)
     assert new["%21"]["status"] == "idle"
     assert "reason" not in new["%21"]
+
+
+def test_claude_at_the_usage_limit_and_at_a_prompt_is_waiting_without_reason_limited(tmp_path):
+    data = {
+        "now": 1000,
+        "panes": [pane("%20", "claude"), pane("%21", "claude", **{"@workmux_pane_status": "💬"})],
+        "sessions": {"%20": {"sid": "a", "status": "waiting"}, "%21": {"sid": "b", "status": "idle"}},
+        "transcripts": {"a": "/a", "b": "/b"},
+        "cache": {"/a": [990, 300, 0, LIMIT], "/b": [990, 300, 0, LIMIT]},
+    }
+    new = members(collect.collect(write_fixture(tmp_path, data)))
+    for p in ("%20", "%21"):
+        assert (new[p]["status"], new[p]["limit"]) == ("waiting", LIMIT)
+        assert "reason" not in new[p]

@@ -30,7 +30,7 @@ from party_hud.sidebars import (
 def ask(pane, text):
     """(rc, stdout, stderr) for party.py --ask. rc: 0 sent (stdout: the time just before sending), 2 bad or missing pane
     or tmux failure, 4 not an agent, 5 sent but not saved, 6 not allowed and nothing sent (crew of another lead whose
-    pane still exists, or waiting for input with its newest turn not answered)."""
+    pane still exists, or waiting for input with its newest turn not answered, unless only its usage limit stopped it)."""
     if not pane.startswith("%") or not pane[1:].isdigit():
         return 2, "", f"not a pane id: {pane}\n"
     found, err = pane_values(pane, "#{pane_current_path}", "#{start_time}", "#{@party_lead}", "#{@party_model}")
@@ -42,7 +42,7 @@ def ask(pane, text):
         return 4, "", f"not a known agent: {pane}\n"
     if lead and lead != os.environ.get("TMUX_PANE", "") and pane_values(lead)[0] is not None:
         return 6, "", f"{pane} is crew of {lead}\n"
-    if agent["status"] == "waiting" and not turn_answered(agent):
+    if agent["status"] == "waiting" and agent.get("reason") != "limited" and not turn_answered(agent):
         return 6, "", f"{pane}: waiting for input, not sent\n"
     sent = time.time()
     # one bracketed paste, then Enter: codex takes an Enter right after typed keys as a newline
@@ -108,7 +108,7 @@ def main():
         "--ask",
         nargs=2,
         metavar=("PANE", "TEXT"),
-        help="paste TEXT into the agent in PANE and press Enter (exit 6, nothing sent, if PANE is crew of another lead whose pane still exists or is waiting for input)",
+        help="paste TEXT into the agent in PANE and press Enter (exit 6, nothing sent, if PANE is crew of another lead whose pane still exists or is waiting for input other than at its usage limit)",
     )
     ap.add_argument("--dismiss", metavar="PANE")
     ap.add_argument("--after", type=float, metavar="EPOCH")
