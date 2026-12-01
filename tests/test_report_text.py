@@ -399,6 +399,17 @@ def test_ask_refuses_a_waiting_claude_with_an_older_answer_only(monkeypatch, tmp
     assert only_looked_up(calls)
 
 
+@pytest.mark.parametrize("reason,rc", [("limited", 0), (None, 6)], ids=["limited", "limited-at-a-prompt"])
+def test_ask_after_a_usage_limit_sends_unless_a_prompt_is_also_up(monkeypatch, tmp_path, reason, rc):
+    tx = records.transcript(
+        tmp_path, *records.turn(), records.rec("user", 10, "next question"), *records.limit_tail(11)
+    )
+    extra = {"reason": reason} if reason else {}
+    calls = fake_ask(monkeypatch, "%5", status="waiting", transcript=tx, limit={"text": "x", "end": 11}, **extra)
+    assert party.ask("%5", "hi")[0] == rc
+    assert calls[-3:] == sent_steps("%5", "hi") if rc == 0 else only_looked_up(calls)
+
+
 @pytest.mark.parametrize(
     "kind,rep,rc",
     [

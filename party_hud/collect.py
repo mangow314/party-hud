@@ -565,7 +565,9 @@ def collect(fixture=None, now=None):
             }
         )
         if limit:
-            t["agents"][-1].update(status="waiting", reason="limited", limit=limit)
+            t["agents"][-1].update(
+                status="waiting", limit=limit, **({} if status == "waiting" else {"reason": "limited"})
+            )
 
     others = [a for t in towns.values() for a in t["agents"] if a["kind"] != "claude" and a["status"] == "idle"]
     if others:

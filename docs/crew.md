@@ -71,9 +71,9 @@ python3 ~/.tmux/plugins/party-hud/party.py --report-text "$m" --wait --after "$t
 | 2 | Bad or missing pane, or tmux failure |
 | 4 | The pane exists but is not a known agent |
 | 5 | Sent, but saving the round failed (see below) |
-| 6 | Not allowed, nothing is sent. The pane is a member of another lead whose pane still exists (stderr `PANE is crew of LEAD`), or it waits for input and its newest turn has no final answer (stderr `PANE: waiting for input, not sent`) |
+| 6 | Not allowed, nothing is sent. The pane is a member of another lead whose pane still exists (stderr `PANE is crew of LEAD`), or it waits for input and its newest turn has no final answer (stderr `PANE: waiting for input, not sent`), unless it waits only because of its usage limit (`limit`) |
 
-An agent with no lead, your own member and a member whose lead pane is gone can be asked. So can a Claude Code or Codex member shown as waiting whose newest turn is answered (with workmux, `💬` stays on a Claude that finished and waits for the next prompt); agy and grok logs carry no turns, so a waiting one is always refused. When a pane is both another lead's member and waiting, the crew message is the one printed. The check reads the last snapshot, so a member that began to wait after it is not caught.
+An agent with no lead, your own member and a member whose lead pane is gone can be asked. So can a Claude Code or Codex member shown as waiting whose newest turn is answered (with workmux, `💬` stays on a Claude that finished and waits for the next prompt); agy and grok logs carry no turns, so a waiting one is always refused. A Claude Code or Codex member shown as `limit` can be asked too, so a question can be sent again once the user switched its model; a Claude Code member at its usage limit whose session or workmux status also says waiting (a permission prompt or a question) is shown as plain wait and refused. A menu the user opened in the pane, such as the `/model` picker, is not seen: the text and Enter go into it. When a pane is both another lead's member and waiting, the crew message is the one printed. The check reads the last snapshot, so a member that began to wait after it is not caught.
 
 ## Dismiss
 
