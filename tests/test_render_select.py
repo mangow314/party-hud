@@ -1026,3 +1026,9 @@ def test_select_row_shows_the_role_and_stays_exactly_the_width(crew):
     for w in range(12, 60):
         assert common.cw(strip(render.select_row(2, a, crew, "%1", w))) == w
     assert "總監 建置-worker" in strip(render.select_row(2, a, crew, "%1", 60))
+
+
+def test_select_crew_row_caps_the_role_at_role_max_cells():
+    a = dict(sm("%20", "lead", "waiting", "%9"), role="a-role-longer-than-eight")
+    row = strip(render.select_row(2, a, True, "%1", 40))
+    assert "a-role-… lead" in row

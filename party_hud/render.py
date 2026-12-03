@@ -742,15 +742,20 @@ def report_parts(
     show_title = not art or bool(is_final(report) and summons)
     head = [
         (f"{STATUS_TAG[a['status']][0] or '·'} {title}" if show_title else "", fg(STATUS_TAG[a["status"]][2], True)),
-        (f"{class_icon(a)} {a['name']}  {a['kind']} · {squad}", fg("fg", True)),
+        (f"{a['name']}  {a['kind']} · {squad}", fg("fg", True)),
         ("  ".join(facts), fg("dim")),
     ]
     rows = []
     if art:
         bid = banner_id(a["status"], is_final(report), bool(summons), *banner[2:])
         rows += [image_row(bid, r, min(banner[0], width)) for r in range(banner[1])]
+    role = clip(a.get("role", ""), min(ROLE_MAX, text_w - 3)) if text_w > 3 else ""
     for r, (text, style) in enumerate(head):
-        line = style + clip(text, text_w) + RESET
+        if r == 1:
+            room = text_w - 2 - role_cells(role)
+            line = f"{style}{class_icon(a)} {role_tag(role)}{style}{clip(text, room)}{RESET}"
+        else:
+            line = style + clip(text, text_w) + RESET
         rows.append(f"{image_row(pid, r, PORTRAIT_CELLS[0])} {line}" if art else line)
     rows.append("")
     rows += report_rows(report, peek, summons, width, None, now)
@@ -960,7 +965,7 @@ def select_row(n, a, is_crew, sel, width):
     indent = f"  {CREW_MARK} " if is_crew else ""
     room = width - SELECT_KEYS - 2 - cw(indent)
     if is_crew:
-        full = f"{a['role']} {a['name']}" if a.get("role") else a["name"]
+        full = f"{clip(a['role'], ROLE_MAX)} {a['name']}" if a.get("role") else a["name"]
         tail = room - cw(full) - 1 >= len(SELECT_WAIT_TEXT) + 1
         shrunk = clip(full, room - len(SELECT_WAIT_TEXT) - 2)
         if not tail and cw(shrunk) >= min(SELECT_WAIT_NAME, cw(full)):

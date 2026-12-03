@@ -978,3 +978,10 @@ def test_side_column_shows_the_role_before_the_name_and_stays_30_wide():
     rows = render.report_side_rows(dict(done, role="總監"), "Studio", rep, 2, 3, (24, 14))
     assert all(common.cw(strip(r)) == 30 for r in rows)
     assert any(f"總監 {done['name']}" in strip(r) for r in rows)
+
+
+@pytest.mark.parametrize(("art_page", "w"), [(False, 33), (False, 120), (True, 60)])
+def test_page_header_shows_the_role_before_the_name_without_the_split_layout(art_page, w):
+    _, rows = render.report_parts(dict(done, role="總監"), "Studio", None, [], w, art=art_page)
+    assert any(f"總監 {done['name']}" in strip(r) for r in rows)
+    assert all(common.cw(strip(r)) <= w for r in rows)
