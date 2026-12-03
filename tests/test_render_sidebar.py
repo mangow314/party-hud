@@ -601,3 +601,24 @@ def test_member_at_the_usage_limit_says_limit_in_a_33_column_card(agents):
         rows = [strip(ln) for ln in render.card(a, 33, False, art)]
         assert any("! limit" in ln for ln in rows)
         assert all(width(ln) == 33 for ln in rows)
+
+
+@pytest.mark.parametrize("role", ["總監", "a-role-longer-than-eight", "監"])
+@pytest.mark.parametrize("name", ["lead", "a long name " * 4, "你好世界你好世界你好"])
+def test_role_shows_before_the_name_in_every_33_column_card(agents, role, name):
+    a = dict(agents[0], role=role, name=name)
+    for art_card in (False, True):
+        rows = [strip(ln) for ln in render.card(a, 33, False, art_card)]
+        assert all(width(ln) == 33 for ln in rows)
+        assert common.clip(role, render.ROLE_MAX) in rows[1]
+    assert common.fg("amber", True) in "".join(render.card(a, 33, False))
+
+
+def test_role_and_name_fit_the_room_and_drop_the_role_when_there_is_no_room():
+    a = {"name": "名字很長的成員", "role": "總監"}
+    assert render.role_and_name(a, 1) == ("", "")
+    assert render.role_and_name({**a, "role": ""}, 9) == ("", "名字很…")
+    assert render.role_and_name(a, 2)[0] == ""
+    for room in range(3, 20):
+        role, name = render.role_and_name(a, room)
+        assert role and common.cw(role) + 1 + common.cw(name) <= room

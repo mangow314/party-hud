@@ -38,7 +38,7 @@ Codex 有 HP；agy、Grok 看得到忙不忙，也讀得到最後的回覆。
 |---|---|
 | 1 | agent 種類：claude、codex、agy 或 grok |
 | 2 | 頭像：8 種職業之一，依 session id 分配，同一小隊 8 人以內不重複 |
-| 3 | 職業圖示和名稱：Claude Code 的 session 名稱（`/rename` 或自動標題），沒有才用 tmux window 名稱；其他 agent 顯示種類 |
+| 3 | 職業圖示和名稱：Claude Code 的 session 名稱（`/rename` 或自動標題），沒有才用 tmux window 名稱；其他 agent 顯示種類。有[角色標籤](#角色標籤)時顯示在名稱前 |
 | 4 | 狀態：busy（工作中）、idle（閒置）、wait（等你；Claude Code 或 Codex 用量到上限、而且沒有開著的提示時顯示 `limit`）、done（做完）、zzz（快取過期的閒置成員） |
 | 5 | HP：剩餘的 context（`620k/1M`），10% 以下會閃爍 |
 | 6 | 模型 |
@@ -97,7 +97,7 @@ python3 ~/.tmux/plugins/party-hud/party.py --dismiss PANE
 每一輪問答都會存下來；`--dismiss` 之後，仍可在選隊畫面讀 lead 最近的問答（`[`、`]`、`Enter`）。
 `--read-only` 讓 codex 用沙箱唯讀；claude、grok、agy 用自己的 plan 模式，由 agent 自己擋改檔。
 `--summon AGENT --model MODEL` 讓隊員用指定的模型啟動（傳給該 agent 自己的 model 選項），每一輪的紀錄也會存下這個模型。
-`--list --json` 只讀：把所有隊員印成一個 JSON 陣列，每筆有 `pane`、`kind`、`name`、`status`、`cwd` 和 `lead`（lead 的 pane，沒有 lead 就是 `null`）。
+`--list --json` 只讀：把所有隊員印成一個 JSON 陣列，每筆有 `pane`、`kind`、`name`、`status`、`cwd`、`lead`（lead 的 pane，沒有 lead 就是 `null`）和 `role`（pane 的角色標籤，沒有就是 `null`）。
 
 想讓 Claude Code 代你使用，只要把內附的 `party-crew` skill 連結一次：
 
@@ -158,6 +158,22 @@ printf '%s' "$input" | ~/.tmux/plugins/party-hud/integrations/claude-statusline.
 ### tmux-resurrect 還原後的側欄
 
 [tmux-resurrect](https://github.com/tmux-plugins/tmux-resurrect)（tmux 的存檔還原外掛）會把側欄 pane 還原成空的 shell。掛上兩個 hook：還原前跑 `party.py --restore-begin`、還原後跑 `party.py --restore-end`，這些 pane 就會變回側欄。設定方式見 [docs/sidebar.md](docs/sidebar.md#after-a-tmux-resurrect-restore)。
+
+### 角色標籤
+
+替 pane 設一個短短的角色（例如 `總監`），隊員卡、選隊畫面和回報頁就會在名稱前用醒目的顏色顯示它，`--list --json` 也會多一個 `role` 欄位。角色存在 tmux 的 pane 選項 `@party_role`：pane 關掉就消失；同一個 pane 換跑別的程式時不會自動清掉，角色結束時要自己清。
+
+```sh
+tmux set-option -p -t "$TMUX_PANE" @party_role 總監   # 在該 pane 裡設定
+tmux set-option -pu -t "$TMUX_PANE" @party_role       # 清除
+```
+
+party-hud 不改你的 pane 邊框。想在邊框上也看到角色，在 `~/.tmux.conf` 加上下面兩行（會取代邊框上的文字，並在每個 pane 上方多一條邊框列）：
+
+```
+set -g pane-border-status top
+set -g pane-border-format '#{?#{@party_role},#[reverse bold] #{@party_role} #[default] ,}#{pane_index} "#{pane_title}"'
+```
 
 ### 終端機小提示
 

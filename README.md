@@ -40,7 +40,7 @@ The whole flow, from the sidebar to a report and back:
 |---|---|
 | 1 | Agent: claude, codex, agy or grok |
 | 2 | Portrait: one of 8 classes, picked from the session id; up to 8 members of one squad do not repeat |
-| 3 | Class icon and name: the Claude Code session name (`/rename` or its automatic title), else the tmux window name; other agents show their kind |
+| 3 | Class icon and name: the Claude Code session name (`/rename` or its automatic title), else the tmux window name; other agents show their kind. A [role label](#role-labels) shows before the name |
 | 4 | Status: busy, idle, wait (waiting for you; `limit` when Claude Code or Codex hit its usage limit and no prompt is open), done, zzz (idle, prompt cache expired) |
 | 5 | HP: context left (`620k/1M`), blinking at 10% or less |
 | 6 | Model |
@@ -106,7 +106,7 @@ python3 ~/.tmux/plugins/party-hud/party.py --dismiss PANE
 Every round is saved; after `--dismiss` you can still read a lead's last rounds in Party Select (`[`, `]`, `Enter`).
 `--read-only` makes codex read-only through its sandbox; claude, grok and agy use their own plan mode, which the agent enforces itself.
 `--summon AGENT --model MODEL` starts the member on that model (the agent's own model option) and saves it with each round.
-`--list --json` only reads: it prints every agent as one JSON array with `pane`, `kind`, `name`, `status`, `cwd` and `lead` (the lead's pane, `null` without one).
+`--list --json` only reads: it prints every agent as one JSON array with `pane`, `kind`, `name`, `status`, `cwd`, `lead` (the lead's pane, `null` without one) and `role` (the pane's role label, `null` without one).
 
 To let Claude Code use it for you, link the bundled `party-crew` skill once:
 
@@ -175,6 +175,25 @@ This needs `jq`. Without the statusline setup or `jq`, HP is estimated from the 
 [tmux-resurrect](https://github.com/tmux-plugins/tmux-resurrect) brings a sidebar pane back as an empty shell. Two
 hooks, `party.py --restore-begin` before the restore and `party.py --restore-end` after it, turn those panes back into
 sidebars. Setup: [docs/sidebar.md](docs/sidebar.md#after-a-tmux-resurrect-restore).
+
+### Role labels
+
+Give a pane a short role, such as `director`, and it shows in its color before the name on the card, in Party Select
+and on the report page, and as `role` in `--list --json`. The role is the tmux pane option `@party_role`: it ends with
+the pane, and it stays when another program starts in the same pane, so clear it when the role ends.
+
+```sh
+tmux set-option -p -t "$TMUX_PANE" @party_role director   # set, from inside the pane
+tmux set-option -pu -t "$TMUX_PANE" @party_role           # clear
+```
+
+party-hud does not touch your pane borders. To show the role there too, add this to `~/.tmux.conf` (it replaces the
+border text and turns on a border line above every pane):
+
+```
+set -g pane-border-status top
+set -g pane-border-format '#{?#{@party_role},#[reverse bold] #{@party_role} #[default] ,}#{pane_index} "#{pane_title}"'
+```
 
 ### Terminal tips
 

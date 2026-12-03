@@ -134,7 +134,7 @@ def main():
     ap.add_argument(
         "--list",
         action="store_true",
-        help="with --json: print every agent as one JSON array of objects with pane, kind, name, status, cwd and lead (the lead's pane, or null)",
+        help="with --json: print every agent as one JSON array of objects with pane, kind, name, status, cwd, lead (the lead's pane, or null) and role (the pane's @party_role, or null)",
     )
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--fixture")
@@ -238,6 +238,7 @@ def main():
                 "status": a["status"],
                 "cwd": a["cwd"],
                 "lead": a.get("lead"),
+                "role": a.get("role") or None,
             }
             for t in get_snapshot(args.fixture)["towns"]
             for a in t["agents"]
