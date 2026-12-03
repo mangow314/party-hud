@@ -21,6 +21,7 @@ from party_hud.sidebars import (
     remember_width,
     restore_begin,
     restore_end,
+    set_role,
     summon,
     tidy,
     toggle,
@@ -111,6 +112,12 @@ def main():
         help="paste TEXT into the agent in PANE and press Enter (exit 6, nothing sent, if PANE is crew of another lead whose pane still exists or is waiting for input other than at its usage limit)",
     )
     ap.add_argument("--dismiss", metavar="PANE")
+    ap.add_argument(
+        "--role",
+        nargs=2,
+        metavar=("PANE", "TEXT"),
+        help="set the role label (tmux pane option @party_role) of PANE to TEXT, at most 16 cells with no control characters; empty TEXT clears it (exit 2 for a bad or missing pane or bad TEXT)",
+    )
     ap.add_argument("--after", type=float, metavar="EPOCH")
     ap.add_argument(
         "--summon", metavar="AGENT", help="open a pane running AGENT (exit 6 if the caller is itself a summoned member)"
@@ -203,6 +210,11 @@ def main():
         sys.exit(rc)
     elif args.ask is not None:
         rc, out, err = ask(*args.ask)
+        sys.stdout.write(out)
+        sys.stderr.write(err)
+        sys.exit(rc)
+    elif args.role is not None:
+        rc, out, err = set_role(*args.role)
         sys.stdout.write(out)
         sys.stderr.write(err)
         sys.exit(rc)

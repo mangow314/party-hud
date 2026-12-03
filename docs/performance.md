@@ -311,6 +311,7 @@ other short-lived sub-commands never load those two):
 | `--ask` (`ask`) | `tmux_run` | | `get_snapshot` | | `crew_asked` | tmux `load-buffer`, `paste-buffer` |
 | `--summon` (`summon`) | `tmux_run`, `tmux` | | `get_snapshot` | | `summon`, `crew_summoned` | tmux open pane |
 | `--dismiss` (`dismiss`) | `tmux_run` | | `get_snapshot` | | `dismiss` | tmux close pane |
+| `--role` (`set_role`) | `tmux_run`, `cw` | | `pane_values` | | `set_role` | tmux `set-option`; no snapshot |
 | collector (`get_snapshot` taking `snapshot.lock`) | `tmux_run` | | `collect` | | | pane list, transcript tails, agent reports; no Markdown, no images |
 
 `ui` is needed by the sidebar, select and report only; `jump_next` (`--next`) and `open_select` (`--menu`) are in

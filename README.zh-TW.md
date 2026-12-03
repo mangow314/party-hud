@@ -164,9 +164,11 @@ printf '%s' "$input" | ~/.tmux/plugins/party-hud/integrations/claude-statusline.
 替 pane 設一個短短的角色（例如 `總監`），隊員卡、選隊畫面和回報頁就會在名稱前用醒目的顏色顯示它，`--list --json` 也會多一個 `role` 欄位。角色存在 tmux 的 pane 選項 `@party_role`：pane 關掉就消失；同一個 pane 換跑別的程式時不會自動清掉，角色結束時要自己清。
 
 ```sh
-tmux set-option -p -t "$TMUX_PANE" @party_role 總監   # 在該 pane 裡設定
-tmux set-option -pu -t "$TMUX_PANE" @party_role       # 清除
+python3 ~/.tmux/plugins/party-hud/party.py --role "$TMUX_PANE" 總監   # 在該 pane 裡設定
+python3 ~/.tmux/plugins/party-hud/party.py --role "$TMUX_PANE" ''     # 清除
 ```
+
+`--role` 的文字最多 16 格（中文一字算 2 格），不能有控制字元；pane 或文字不合格時 exit 2，什麼都不改。直接用 `tmux set-option -p @party_role` 也可以，只是沒有這些檢查。
 
 party-hud 不改你的 pane 邊框。想在邊框上也看到角色，在 `~/.tmux.conf` 加上下面兩行（會取代邊框上的文字，並在每個 pane 上方多一條邊框列）：
 

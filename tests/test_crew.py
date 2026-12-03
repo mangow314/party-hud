@@ -837,3 +837,47 @@ def test_history_leaves_out_rounds_saved_without_a_server_start(crew):
 def test_history_is_empty_when_the_server_start_cannot_be_read(crew):
     saved(crew, "s-5", 1, server="")
     assert sidebars.crew_history("%1", [], "") == ([], [])
+
+
+@pytest.fixture
+def role_tmux(monkeypatch):
+    """tmux for --role: %5 exists, every other pane does not; calls are recorded."""
+    calls = []
+
+    def run(args, timeout=None):
+        calls.append(tuple(args))
+        if args[0] == "display-message":
+            return 0, ("%5" if args[3] == "%5" else "") + "\n", ""
+        return 0, "", ""
+
+    monkeypatch.setattr(sidebars, "tmux_run", run)
+    monkeypatch.setattr(collect, "tmux_run", run)
+    return calls
+
+
+def test_role_sets_the_pane_option(role_tmux):
+    assert sidebars.set_role("%5", "總監") == (0, "", "")
+    assert role_tmux[-1] == ("set-option", "-p", "-t", "%5", "@party_role", "總監")
+
+
+def test_empty_role_unsets_the_pane_option(role_tmux):
+    assert sidebars.set_role("%5", "")[0] == 0
+    assert role_tmux[-1] == ("set-option", "-pu", "-t", "%5", "@party_role")
+
+
+@pytest.mark.parametrize(
+    ("pane", "text", "err"),
+    [
+        ("5", "x", "not a pane id: 5\n"),
+        ("%5x", "x", "not a pane id: %5x\n"),
+        ("%6", "x", "no such pane: %6\n"),
+        ("%5", "a\nb", f"role has a control character or {FS}\n"),
+        ("%5", "\x1b[31m", f"role has a control character or {FS}\n"),
+        ("%5", f"a{FS}b", f"role has a control character or {FS}\n"),
+        ("%5", "總" * 9, "role is wider than 16 cells\n"),
+    ],
+    ids=["no-percent", "not-digits", "missing", "newline", "escape", "separator", "too-wide"],
+)
+def test_bad_role_or_pane_is_rc_2_and_sets_nothing(role_tmux, pane, text, err):
+    assert sidebars.set_role(pane, text) == (2, "", err)
+    assert not any(c[0] == "set-option" for c in role_tmux)

@@ -183,9 +183,12 @@ and on the report page, and as `role` in `--list --json`. The role is the tmux p
 the pane, and it stays when another program starts in the same pane, so clear it when the role ends.
 
 ```sh
-tmux set-option -p -t "$TMUX_PANE" @party_role director   # set, from inside the pane
-tmux set-option -pu -t "$TMUX_PANE" @party_role           # clear
+python3 ~/.tmux/plugins/party-hud/party.py --role "$TMUX_PANE" director   # set, from inside the pane
+python3 ~/.tmux/plugins/party-hud/party.py --role "$TMUX_PANE" ''         # clear
 ```
+
+`--role` takes at most 16 cells (CJK = 2) and no control characters; a bad pane or text exits 2 and changes nothing.
+`tmux set-option -p @party_role` works too, without these checks.
 
 party-hud does not touch your pane borders. To show the role there too, add this to `~/.tmux.conf` (it replaces the
 border text and turns on a border line above every pane):
