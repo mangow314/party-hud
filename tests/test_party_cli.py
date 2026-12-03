@@ -78,6 +78,8 @@ CASES = [
     (["--toggle"], "party.toggle", [], SHORT),
     (["--ask", "%5", "hi"], "party.ask", ["%5", "hi"], SHORT),
     (["--dismiss", "%5"], "party.dismiss", ["%5"], SHORT),
+    (["--role", "%5", "總監"], "party.set_role", ["%5", "總監"], SHORT),
+    (["--role", "%5", ""], "party.set_role", ["%5", ""], SHORT),
     (["--summon", "codex"], "party.summon", ["codex", None, False, 60, False, False, None], SHORT),
     (
         ["--summon", "codex", "--model", "m-1", "--read-only", "--cwd", "/d", "--here"],

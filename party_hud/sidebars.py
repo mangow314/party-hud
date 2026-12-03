@@ -25,7 +25,7 @@ from .collect import (
     pane_values,
     read_seen,
 )
-from .common import CURSOR, PARTY_DIR, ROOT, tmux, tmux_run
+from .common import CONTROL, CURSOR, PARTY_DIR, ROOT, cw, tmux, tmux_run
 
 SIDEBAR_WIDTH = 34
 SIDEBAR_MIN = ART_MIN_WIDTH
@@ -268,6 +268,37 @@ def summon(agent, cwd, window, timeout, read_only=False, here=False, model=None)
         if left <= 0:
             return 3, "", f"timed out waiting for {pane}\n"
         time.sleep(min(SUMMON_POLL, left))
+
+
+ROLE_TEXT_MAX = 16
+
+
+def set_role(pane, text):
+    """(rc, stdout, stderr) for party.py --role: sets the pane option @party_role to text, or unsets it when text is
+    empty. rc: 0 done, 2 bad or missing pane, bad text or tmux failure."""
+    if not pane.startswith("%") or not pane[1:].isdigit():
+        return 2, "", f"not a pane id: {pane}\n"
+    if CONTROL.search(text) or FIELD_SEP in text or "".join(text.splitlines()) != text:
+        return 2, "", f"role has a control character, a line break or {FIELD_SEP}\n"
+    if text.encode("utf-8", "surrogatepass").decode("utf-8", "ignore") != text:
+        return 2, "", "role is not valid UTF-8\n"
+    # tmux reads a trailing ; in an argument as a command separator
+    if text.endswith(";"):
+        return 2, "", "role ends with ;\n"
+    if cw(text) > ROLE_TEXT_MAX or len(text) > ROLE_TEXT_MAX:
+        return 2, "", f"role is longer than {ROLE_TEXT_MAX} cells or characters\n"
+    found, err = pane_values(pane)
+    if found is None:
+        return 2, "", err
+    args = (
+        ["set-option", "-p", "-t", pane, "@party_role", text]
+        if text
+        else ["set-option", "-pu", "-t", pane, "@party_role"]
+    )
+    rc, _, err = tmux_run(args)
+    if rc != 0:
+        return 2, "", err or f"tmux could not set the role of {pane}\n"
+    return 0, "", ""
 
 
 def dismiss(pane):

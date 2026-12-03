@@ -956,7 +956,7 @@ SELECT_WAIT_NAME = 4
 
 
 def select_row(n, a, is_crew, sel, width):
-    """One-row item, exactly width cells: key, status icon, crew connector, name. A crew row is all in the waiting color, bold, with "waiting for you" at the right end when the width allows."""
+    """One-row item, exactly width cells: key, status icon, crew connector, name."""
     key = select_key_cell(n, a["pane"] == sel)
     icon = status_icon(a["status"])
     indent = f"  {CREW_MARK} " if is_crew else ""
@@ -1141,7 +1141,7 @@ def art_rows(a, width, sel):
 
 
 def card(a, width, sel, art=False, lit=False):
-    """One member card. Selected: gold double frame and ❯ (☞ has ambiguous width and breaks some terminals). lit: frame in the flash color."""
+    """lit: the frame in the flash color."""
     pad = "  " if a.get("lead") else ""
     width -= len(pad)
     if art:
@@ -1149,6 +1149,7 @@ def card(a, width, sel, art=False, lit=False):
     else:
         rows = status_rows(a, width - 2, sel)
     if sel:
+        # not ☞: its width is ambiguous and some terminals draw it 2 cells wide
         rows[0] = fg("gold", True) + "❯" + RESET + rows[0][1:]
         lines = box(a.get("kind", "claude"), rows, width, "fg" if lit else "gold", double=True)
     else:

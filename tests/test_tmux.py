@@ -369,17 +369,21 @@ def test_ask_prints_the_time_it_sent(srv):
     assert srv.sent, p.stderr
 
 
-def test_list_json_reads_the_role_set_on_a_pane(srv):
-    srv.t("set-option", "-p", "-t", srv.member, "@party_role", "總監")
+def test_role_sets_the_pane_option_that_list_json_reads(srv):
+    assert srv.as_host("--role", srv.member, "總監").returncode == 0
     roles, deadline = {}, time.monotonic() + 10
     while roles.get(srv.member) != "總監" and time.monotonic() < deadline:
         time.sleep(0.5)
         roles = {a["pane"]: a["role"] for a in json.loads(srv.as_host("--list", "--json").stdout)}
     border = "#{?#{@party_role},#[reverse bold] #{@party_role} #[default] ,}#{pane_index}"
     shown = srv.t("display", "-p", "-t", srv.member, border)
-    srv.t("set-option", "-pu", "-t", srv.member, "@party_role")
+    srv.t("set-option", "-p", "-t", srv.member, "@party_role", "-x")
+    dashed = srv.t("display", "-p", "-t", srv.member, "#{@party_role}")
+    cleared = srv.as_host("--role", srv.member, "")
     assert roles.get(srv.member) == "總監"
     assert shown.startswith("#[reverse bold] 總監 #[default] ")
+    assert dashed == "-x"
+    assert cleared.returncode == 0, cleared.stderr
     assert srv.t("display", "-p", "-t", srv.member, border).isdigit()
 
 
