@@ -199,14 +199,11 @@ ROLE_MAX = 8
 
 
 def role_and_name(a, room):
-    """(role, name) clipped so that role, a space and name fit in room cells; the role keeps up to ROLE_MAX cells
-    first, and is "" when the pane has none or room is under 2."""
     role = clip(a.get("role", ""), min(ROLE_MAX, room - 1)) if room > 1 else ""
     return role, clip(a["name"], room - cw(role) - 1 if role else room)
 
 
 def role_tag(role):
-    """The colored role and its space, "" without a role; it takes cw(role) + 1 cells."""
     return f"{fg('amber', True)}{role}{RESET} " if role else ""
 
 
