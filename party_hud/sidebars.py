@@ -278,10 +278,15 @@ def set_role(pane, text):
     empty. rc: 0 done, 2 bad or missing pane, bad text or tmux failure."""
     if not pane.startswith("%") or not pane[1:].isdigit():
         return 2, "", f"not a pane id: {pane}\n"
-    if CONTROL.search(text) or FIELD_SEP in text:
-        return 2, "", f"role has a control character or {FIELD_SEP}\n"
-    if cw(text) > ROLE_TEXT_MAX:
-        return 2, "", f"role is wider than {ROLE_TEXT_MAX} cells\n"
+    if CONTROL.search(text) or FIELD_SEP in text or "".join(text.splitlines()) != text:
+        return 2, "", f"role has a control character, a line break or {FIELD_SEP}\n"
+    if text.encode("utf-8", "surrogatepass").decode("utf-8", "ignore") != text:
+        return 2, "", "role is not valid UTF-8\n"
+    # tmux reads a trailing ; in an argument as a command separator
+    if text.endswith(";"):
+        return 2, "", "role ends with ;\n"
+    if cw(text) > ROLE_TEXT_MAX or len(text) > ROLE_TEXT_MAX:
+        return 2, "", f"role is longer than {ROLE_TEXT_MAX} cells or characters\n"
     found, err = pane_values(pane)
     if found is None:
         return 2, "", err

@@ -116,7 +116,7 @@ def main():
         "--role",
         nargs=2,
         metavar=("PANE", "TEXT"),
-        help="set the role label (tmux pane option @party_role) of PANE to TEXT, at most 16 cells with no control characters; empty TEXT clears it (exit 2 for a bad or missing pane or bad TEXT)",
+        help="set the role label (tmux pane option @party_role) of PANE to TEXT, at most 16 cells and 16 characters, no control character or line break, no ; at the end; empty TEXT clears it (exit 2 for a bad or missing pane or bad TEXT)",
     )
     ap.add_argument("--after", type=float, metavar="EPOCH")
     ap.add_argument(

@@ -168,7 +168,7 @@ python3 ~/.tmux/plugins/party-hud/party.py --role "$TMUX_PANE" 總監   # 在該
 python3 ~/.tmux/plugins/party-hud/party.py --role "$TMUX_PANE" ''     # 清除
 ```
 
-`--role` 的文字最多 16 格（中文一字算 2 格），不能有控制字元；pane 或文字不合格時 exit 2，什麼都不改。直接用 `tmux set-option -p @party_role` 也可以，只是沒有這些檢查。
+`--role` 的文字最多 16 格（中文一字算 2 格）、16 個字元，不能有控制字元或換行，結尾不能是 `;`；pane 或文字不合格時 exit 2，什麼都不改。直接用 `tmux set-option -p @party_role` 也可以，只是沒有這些檢查。
 
 party-hud 不改你的 pane 邊框。想在邊框上也看到角色，在 `~/.tmux.conf` 加上下面兩行（會取代邊框上的文字，並在每個 pane 上方多一條邊框列）：
 

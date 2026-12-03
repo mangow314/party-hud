@@ -187,7 +187,8 @@ python3 ~/.tmux/plugins/party-hud/party.py --role "$TMUX_PANE" director   # set,
 python3 ~/.tmux/plugins/party-hud/party.py --role "$TMUX_PANE" ''         # clear
 ```
 
-`--role` takes at most 16 cells (CJK = 2) and no control characters; a bad pane or text exits 2 and changes nothing.
+`--role` takes at most 16 cells (CJK = 2) and 16 characters, with no control character or line break and no `;` at the
+end; a bad pane or text exits 2 and changes nothing.
 `tmux set-option -p @party_role` works too, without these checks.
 
 party-hud does not touch your pane borders. To show the role there too, add this to `~/.tmux.conf` (it replaces the

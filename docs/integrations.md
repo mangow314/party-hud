@@ -89,7 +89,8 @@ The tmux pane option `@party_role` (any agent) is read with the other pane field
 collection, control characters removed. When set and not empty, it is drawn in amber before the name (at most 8 cells,
 the name gets the rest) and given as `role` by `--list --json`. Only `--role PANE TEXT` sets it (or unsets it for an empty
 TEXT), and only when asked; TEXT may not hold a control character or the snapshot field separator `|@party@|`, which would
-split the pane's `list-panes` line into too many fields and drop the pane from the HUD.
+split the pane's `list-panes` line into too many fields and drop the pane from the HUD, nor a line break (`splitlines`
+would cut the line), invalid UTF-8, or a trailing `;` (tmux reads it as a command separator).
 
 ## Adding an agent
 

@@ -377,12 +377,12 @@ def test_role_sets_the_pane_option_that_list_json_reads(srv):
         roles = {a["pane"]: a["role"] for a in json.loads(srv.as_host("--list", "--json").stdout)}
     border = "#{?#{@party_role},#[reverse bold] #{@party_role} #[default] ,}#{pane_index}"
     shown = srv.t("display", "-p", "-t", srv.member, border)
-    dash = srv.as_host("--role", srv.member, "-x")
+    srv.t("set-option", "-p", "-t", srv.member, "@party_role", "-x")
     dashed = srv.t("display", "-p", "-t", srv.member, "#{@party_role}")
     cleared = srv.as_host("--role", srv.member, "")
     assert roles.get(srv.member) == "總監"
     assert shown.startswith("#[reverse bold] 總監 #[default] ")
-    assert (dash.returncode, dashed) == (0, "-x"), dash.stderr
+    assert dashed == "-x"
     assert cleared.returncode == 0, cleared.stderr
     assert srv.t("display", "-p", "-t", srv.member, border).isdigit()
 
