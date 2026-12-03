@@ -83,6 +83,12 @@ If a pane has the tmux option `@workmux_pane_status` set by [workmux](https://gi
 `waiting` wins over `🤖` (workmux switches to `💬` only when Claude's notification hook runs, a few seconds later).
 A `✅` whose round was seen (looked at, or read through `--report-text`) shows idle or asleep, even while the icon stays.
 
+## Role label
+
+The tmux pane option `@party_role` (any agent) is read with the other pane fields in the one `list-panes` call of a
+collection, control characters removed. When set and not empty, it is drawn in amber before the name (at most 8 cells,
+the name gets the rest) and given as `role` by `--list --json`. party-hud never sets it.
+
 ## Adding an agent
 
 1. Add the command name to `AGENT_CMDS` in `party_hud/collect.py`.

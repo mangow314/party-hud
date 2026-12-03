@@ -195,14 +195,33 @@ def fmt_tokens(n):
     return f"{n / 1_000_000:.1f}".removesuffix(".0") + "M" if n >= 1_000_000 else f"{round(n / 1000)}k"
 
 
+ROLE_MAX = 8
+
+
+def role_and_name(a, room):
+    """(role, name) clipped so that role, a space and name fit in room cells; the role keeps up to ROLE_MAX cells
+    first, and is "" when the pane has none or room is under 2."""
+    role = clip(a.get("role", ""), min(ROLE_MAX, room - 1)) if room > 1 else ""
+    return role, clip(a["name"], room - cw(role) - 1 if role else room)
+
+
+def role_tag(role):
+    """The colored role and its space, "" without a role; it takes cw(role) + 1 cells."""
+    return f"{fg('amber', True)}{role}{RESET} " if role else ""
+
+
+def role_cells(role):
+    return cw(role) + 1 if role else 0
+
+
 def status_rows(a, width, sel=True):
     label, lc = status_label(a)
     job = CLASS_NAMES[a["cls"]]
-    name = clip(a["name"], width - 4 - cw(job) - 1 - cw(label) - 1)
-    pad = width - 3 - cw(name) - 1 - cw(job) - cw(label) - 1
+    role, name = role_and_name(a, width - 4 - cw(job) - 1 - cw(label) - 1)
+    pad = width - 3 - role_cells(role) - cw(name) - 1 - cw(job) - cw(label) - 1
     return [
         (
-            f" {fg('blue')}{class_icon(a)}{RESET} {fg('fg', True) if sel else fg('dim')}{name}{RESET} {fg('dim')}{job}{RESET}"
+            f" {fg('blue')}{class_icon(a)}{RESET} {role_tag(role)}{fg('fg', True) if sel else fg('dim')}{name}{RESET} {fg('dim')}{job}{RESET}"
             f"{' ' * max(1, pad)}{fg(lc)}{label}{RESET} "
         ),
         *(f" {r} " for r in stat_rows(a, width - 2)),
@@ -553,8 +572,8 @@ def report_side_rows(
     pad = " " * ((w - pc) // 2)
     rows = [line(pad + image_row(big_portrait_id(a), r, pc), (w - pc) // 2 + pc) for r in range(pr)]
     rows.append(line())
-    name, kind = clip(a["name"], w), clip(f"{a['kind']} · {squad}", w)
-    rows.append(line(fg("gold", True) + name + RESET, cw(name)))
+    (role, name), kind = role_and_name(a, w), clip(f"{a['kind']} · {squad}", w)
+    rows.append(line(role_tag(role) + fg("gold", True) + name + RESET, role_cells(role) + cw(name)))
     if a["status"] in SIDE_STATUS:
         tag = f"{STATUS_TAG[a['status']][0]} {SIDE_STATUS[a['status']]}"
         rows.append(line(fg(STATUS_TAG[a["status"]][2]) + tag + RESET, cw(tag)))
@@ -941,18 +960,22 @@ def select_row(n, a, is_crew, sel, width):
     indent = f"  {CREW_MARK} " if is_crew else ""
     room = width - SELECT_KEYS - 2 - cw(indent)
     if is_crew:
-        tail = room - cw(a["name"]) - 1 >= len(SELECT_WAIT_TEXT) + 1
-        shrunk = clip(a["name"], room - len(SELECT_WAIT_TEXT) - 2)
-        if not tail and cw(shrunk) >= min(SELECT_WAIT_NAME, cw(a["name"])):
+        full = f"{a['role']} {a['name']}" if a.get("role") else a["name"]
+        tail = room - cw(full) - 1 >= len(SELECT_WAIT_TEXT) + 1
+        shrunk = clip(full, room - len(SELECT_WAIT_TEXT) - 2)
+        if not tail and cw(shrunk) >= min(SELECT_WAIT_NAME, cw(full)):
             name, tail = shrunk, True
         else:
-            name = clip(a["name"], max(0, room))
+            name = clip(full, max(0, room))
         body = f"{icon} {indent}{name}"
         gap = width - SELECT_KEYS - cw(body) - len(SELECT_WAIT_TEXT) - 1
         row = key + fg(STATUS_TAG[a["status"]][2], True) + body + (" " * gap + SELECT_WAIT_TEXT if tail else "") + RESET
     else:
-        name = clip(a["name"], max(0, room))
-        row = f"{key}{fg(STATUS_TAG[a['status']][2])}{icon}{RESET} {fg('dim')}{indent}{RESET}{fg('fg')}{name}{RESET}"
+        role, name = role_and_name(a, max(0, room))
+        row = (
+            f"{key}{fg(STATUS_TAG[a['status']][2])}{icon}{RESET} {fg('dim')}{indent}{RESET}{role_tag(role)}"
+            f"{fg('fg')}{name}{RESET}"
+        )
     row = pad_to(row, width)
     return highlight(row) if a["pane"] == sel else row
 
@@ -1103,11 +1126,11 @@ def art_rows(a, width, sel):
     pid = portrait_id(a)
     tw = width - PORTRAIT_CELLS[0] - 3
     label, lc = status_label(a)
-    name = clip(a["name"], tw - 2 - cw(label) - 1)
+    role, name = role_and_name(a, tw - 2 - cw(label) - 1)
     text = [
         (
-            f"{fg('blue')}{class_icon(a)}{RESET} {fg('gold', True) if sel else fg('dim')}{name}{RESET}"
-            f"{' ' * (tw - 2 - cw(name) - cw(label))}{fg(lc)}{label}{RESET}"
+            f"{fg('blue')}{class_icon(a)}{RESET} {role_tag(role)}{fg('gold', True) if sel else fg('dim')}{name}{RESET}"
+            f"{' ' * (tw - 2 - role_cells(role) - cw(name) - cw(label))}{fg(lc)}{label}{RESET}"
         ),
         *stat_rows(a, tw),
     ]

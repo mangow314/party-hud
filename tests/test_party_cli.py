@@ -136,11 +136,11 @@ def list_json(*argv):
     )
 
 
-def test_list_json_prints_every_agent_with_the_six_keys_and_a_null_lead():
+def test_list_json_prints_every_agent_with_the_seven_keys_and_a_null_lead_and_role():
     r = list_json("--list", "--json")
     agents = json.loads(r.stdout)
     assert r.returncode == 0
-    assert [list(a) for a in agents] == [["pane", "kind", "name", "status", "cwd", "lead"]] * 3
+    assert [list(a) for a in agents] == [["pane", "kind", "name", "status", "cwd", "lead", "role"]] * 3
     assert {a["pane"] for a in agents} == {"%1", "%2", "%4"}
     assert next(a for a in agents if a["pane"] == "%2") == {
         "pane": "%2",
@@ -149,13 +149,14 @@ def test_list_json_prints_every_agent_with_the_six_keys_and_a_null_lead():
         "status": "waiting",
         "cwd": "/r/studio/src",
         "lead": None,
+        "role": None,
     }
 
 
-def test_list_json_gives_a_summoned_member_its_lead_pane(tmp_path):
+def list_json_with(tmp_path, pane, **opts):
     with open(FIXTURE, encoding="utf-8") as f:
         fixture = json.load(f)
-    next(p for p in fixture["panes"] if p["pane_id"] == "%2")["@party_lead"] = "%1"
+    next(p for p in fixture["panes"] if p["pane_id"] == pane).update(opts)
     path = tmp_path / "crew.json"
     path.write_text(json.dumps(fixture), encoding="utf-8")
     r = subprocess.run(
@@ -166,7 +167,17 @@ def test_list_json_gives_a_summoned_member_its_lead_pane(tmp_path):
         check=False,
     )
     assert r.returncode == 0
-    assert {a["pane"]: a["lead"] for a in json.loads(r.stdout)} == {"%1": None, "%2": "%1", "%4": None}
+    return {a["pane"]: a for a in json.loads(r.stdout)}
+
+
+def test_list_json_gives_a_summoned_member_its_lead_pane(tmp_path):
+    agents = list_json_with(tmp_path, "%2", **{"@party_lead": "%1"})
+    assert {p: a["lead"] for p, a in agents.items()} == {"%1": None, "%2": "%1", "%4": None}
+
+
+def test_list_json_gives_the_role_set_on_the_pane(tmp_path):
+    agents = list_json_with(tmp_path, "%2", **{"@party_role": "總監"})
+    assert {p: a["role"] for p, a in agents.items()} == {"%1": None, "%2": "總監", "%4": None}
 
 
 @pytest.mark.parametrize(("flag", "message"), [("--list", "--list needs --json"), ("--json", "--json needs --list")])

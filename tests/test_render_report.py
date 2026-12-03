@@ -972,3 +972,9 @@ def test_report_queue_pane_asked_for_stays_first_with_a_current_window():
 def test_report_queue_no_members():
     assert ui.report_queue([]) == []
     assert ui.report_queue([{"name": "A", "agents": []}], "%1", "@1") == []
+
+
+def test_side_column_shows_the_role_before_the_name_and_stays_30_wide():
+    rows = render.report_side_rows(dict(done, role="總監"), "Studio", rep, 2, 3, (24, 14))
+    assert all(common.cw(strip(r)) == 30 for r in rows)
+    assert any(f"總監 {done['name']}" in strip(r) for r in rows)

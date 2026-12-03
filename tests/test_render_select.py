@@ -1018,3 +1018,11 @@ def test_select_preview_scrolls_so_the_picked_round_is_on_screen():
     rows = [strip(r) for r in render.select_preview(srs, sst, i, 60, 4, srep, 4000.0, [], five, "/s/round-005")]
     assert len(rows) == 4
     assert rows[-1].startswith("task5 · codex")
+
+
+@pytest.mark.parametrize("crew", [False, True])
+def test_select_row_shows_the_role_and_stays_exactly_the_width(crew):
+    a = dict(sm("%20", "建置-worker", "waiting", "%9" if crew else None), role="總監")
+    for w in range(12, 60):
+        assert common.cw(strip(render.select_row(2, a, crew, "%1", w))) == w
+    assert "總監 建置-worker" in strip(render.select_row(2, a, crew, "%1", 60))

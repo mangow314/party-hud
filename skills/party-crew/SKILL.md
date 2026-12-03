@@ -50,7 +50,7 @@ The HUD itself only reads. These subcommands open or close a pane or send keys o
 - Exit: 0 closed, 2 not in tmux, bad or missing pane, tmux could not close the pane, 4 not a known agent, 6 the rules do not allow it (stderr says which one).
 
 `party.py --list --json`
-- Only reads. Prints every agent as one JSON array, one object per agent with `pane`, `kind`, `name`, `status`, `cwd` and `lead` (the lead's pane id, `null` for an agent with no lead).
+- Only reads. Prints every agent as one JSON array, one object per agent with `pane`, `kind`, `name`, `status`, `cwd`, `lead` (the lead's pane id, `null` for an agent with no lead) and `role` (the pane's role label, `null` without one).
 - Exit: 0 printed, 2 when only one of `--list` and `--json` is given.
 
 ## Example

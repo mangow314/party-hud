@@ -13,8 +13,8 @@ python3 ~/.tmux/plugins/party-hud/party.py --list --json
 ```
 
 Prints one JSON array with one object per agent of every squad. Each object has exactly these keys: `pane` (the tmux
-pane id), `kind` (the agent, such as `codex`), `name`, `status` (such as `working` or `waiting`), `cwd` and `lead` (the
-lead's pane id, `null` for an agent with no lead). Non-ASCII characters are written as `\u` escapes. Exit 0. `--list` without `--json`, and `--json` without `--list`, exit 2.
+pane id), `kind` (the agent, such as `codex`), `name`, `status` (such as `working` or `waiting`), `cwd`, `lead` (the
+lead's pane id, `null` for an agent with no lead) and `role` (the pane option `@party_role`, `null` when it is unset or empty). Non-ASCII characters are written as `\u` escapes. Exit 0. `--list` without `--json`, and `--json` without `--list`, exit 2.
 
 ## Reading a report from a script
 

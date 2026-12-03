@@ -47,6 +47,7 @@ TMUX_FIELDS = [
     "pane_tty",
     "@party_lead",
     "@xv",
+    "@party_role",
 ]
 
 
@@ -562,6 +563,7 @@ def collect(fixture=None, now=None):
                 "cwd": p.get("pane_current_path", ""),
                 "focus": p["window_active"] == "1" and p["pane_active"] == "1" and t["attached"],
                 "round": 0,
+                "role": p.get("@party_role", ""),
             }
         )
         if limit:

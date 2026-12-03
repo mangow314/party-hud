@@ -369,6 +369,20 @@ def test_ask_prints_the_time_it_sent(srv):
     assert srv.sent, p.stderr
 
 
+def test_list_json_reads_the_role_set_on_a_pane(srv):
+    srv.t("set-option", "-p", "-t", srv.member, "@party_role", "總監")
+    roles, deadline = {}, time.monotonic() + 10
+    while roles.get(srv.member) != "總監" and time.monotonic() < deadline:
+        time.sleep(0.5)
+        roles = {a["pane"]: a["role"] for a in json.loads(srv.as_host("--list", "--json").stdout)}
+    border = "#{?#{@party_role},#[reverse bold] #{@party_role} #[default] ,}#{pane_index}"
+    shown = srv.t("display", "-p", "-t", srv.member, border)
+    srv.t("set-option", "-pu", "-t", srv.member, "@party_role")
+    assert roles.get(srv.member) == "總監"
+    assert shown.startswith("#[reverse bold] 總監 #[default] ")
+    assert srv.t("display", "-p", "-t", srv.member, border).isdigit()
+
+
 def test_report_text_wait_after_returns_the_reply(srv):
     p = srv.as_host("--report-text", srv.member, "--wait", "--after", srv.sent, "--timeout", "30")
     assert (p.stdout.rstrip("\n"), p.returncode) == ("party-test-reply-42", 0), p.stderr
