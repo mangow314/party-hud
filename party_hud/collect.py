@@ -343,16 +343,18 @@ def wait_channel(pane):
     return "party-" + pane.lstrip("%")
 
 
-def report_text(pane, wait=False, timeout=600, after=None, read=None):
+def report_text(pane, wait=False, timeout=600, after=None, through_input=False, read=None):
     """(rc, stdout, stderr) for party.py --report-text; rc 0 ok, 2 bad or missing pane, 3 timeout, 4 not an agent, 7
-    waiting for input, 8 hit a usage limit (wait and after: docs/crew.md). A dict passed as read gets read["round"] =
-    the round of the returned report."""
+    waiting for input, 8 hit a usage limit (wait, after and through_input: docs/crew.md). A dict passed as read gets
+    read["round"] = the round of the returned report."""
     if not pane.startswith("%") or not pane[1:].isdigit():
         return 2, "", f"not a pane id: {pane}\n"
     if not math.isfinite(timeout):
         return 2, "", f"bad timeout: {timeout}\n"
     if after is not None and (not wait or not math.isfinite(after)):
         return 2, "", "--after needs --wait and a finite epoch\n"
+    if through_input and after is None:
+        return 2, "", "--through-input needs --wait and --after\n"
     found, err = pane_values(pane)
     if found is None:
         return 2, "", err
@@ -376,13 +378,14 @@ def report_text(pane, wait=False, timeout=600, after=None, read=None):
             stale = snap["t"] <= after + SNAP_MAX_AGE
             timed = a["kind"] in ("claude", "codex")
             unreported = timed and (not rep or not rep["end"] or rep["end"] <= after)
-            if a["status"] == "waiting" and not stale and (unreported or not timed):
+            waiting = a["status"] == "waiting" and not stale and (unreported or not timed)
+            if waiting and not through_input:
                 rc, screen, err = tmux_run(["capture-pane", "-p", "-t", pane])
                 if rc != 0:
                     return 2, "", err or f"cannot read the screen of {pane}\n"
                 tail = [ln for ln in screen.splitlines() if ln.strip()][-20:]
                 return 7, "".join(ln + "\n" for ln in tail), f"{pane} is waiting for input\n"
-            busy = stale or unreported
+            busy = stale or unreported or waiting
         if not busy:
             if rep and read is not None:
                 read["round"] = a["round"]

@@ -282,6 +282,48 @@ def test_after_waiting_agy_in_a_fresh_snapshot_gives_7_with_the_screen_tail(fk):
     assert not fk.waits()
 
 
+def through(fk, seq, kind="claude"):
+    """report_text --wait --after A --through-input over snapshots seq of (status, report end, extra member keys)."""
+    fk.calls.clear()
+    snaps = [{"t": A + 3, "towns": [{"agents": [agent(s, kind=kind, end=end, **kw)]}]} for s, end, kw in seq]
+    fk.rounds(snaps)
+    fk.tmux(screen="prompt\n")
+    fk.mp.setattr(collect, "report_for", lambda a: {"text": f"answer {a['end']}", "end": a["end"]})
+    return collect.report_text("%5", True, 0.3 if len(seq) == 1 else 30, A, True)
+
+
+def test_through_input_keeps_waiting_on_a_waiting_member_with_no_newer_report(fk):
+    assert through(fk, [("waiting", A - 5, {})])[0] == 3
+    assert fk.waits()
+    assert not [c for c in fk.calls if c[0][0] == "capture-pane"]
+
+
+def test_through_input_returns_the_report_that_follows_the_answered_prompt(fk):
+    seq = [("waiting", A - 5, {}), ("working", A - 5, {}), ("idle", A + 2, {})]
+    assert through(fk, seq) == (0, f"answer {A + 2}\n", "")
+    assert len(fk.waits()) == 2
+
+
+def test_through_input_waits_on_a_waiting_agy_until_it_stops_waiting(fk):
+    seq = [("waiting", None, {}), ("idle", None, {})]
+    assert through(fk, seq, "agy") == (0, "answer None\n", "")
+    assert len(fk.waits()) == 1
+
+
+def test_through_input_still_gives_8_at_a_usage_limit(fk):
+    limited = {"limit": {"text": "limit reached", "end": A + 1}}
+    assert through(fk, [("waiting", A - 5, {}), ("waiting", A - 5, limited)]) == (
+        8,
+        "limit reached\n",
+        "%5 hit a usage limit\n",
+    )
+
+
+def test_through_input_without_after_gives_2(fk):
+    assert fk.run([snap("waiting")], "%5", True, 30, through_input=True)[0] == 2
+    assert not fk.calls
+
+
 def test_wait_member_at_the_usage_limit_gives_8_and_the_limit_message_even_while_working(fk):
     limited = snap("working", limit={"text": "limit reached", "end": A + 1})
     assert fk.run([limited], "%5", True, 0.3) == (8, "limit reached\n", "%5 hit a usage limit\n")
