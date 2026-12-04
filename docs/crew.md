@@ -41,8 +41,8 @@ Exit 8 comes at once, without waiting for the member to stop working. The limit 
 Exit 7 needs a snapshot taken after the question, so right after `--ask` it can take a moment. A member that waits for input while it still has subagents running does not give 7 until they finish; if they never finish, it waits until `--timeout` (exit 3). Only Claude Code and Codex reports carry a time; for agy and grok, `--after` only waits for a snapshot newer than `EPOCH` in which the member is not working, so the printed lines may be from before it started.
 
 `--through-input` (needs `--wait --after`, exit 2 otherwise) never gives 7: while the member waits for input with no
-report newer than `EPOCH`, it keeps waiting, until such a report exists (0), the member hits its usage limit (8) or
-`--timeout` runs out (3). After an exit 7, tell the user what the member waits for, then run the same wait again with
+report newer than `EPOCH`, it keeps waiting, until such a report exists (0; for agy and grok, until it stops waiting,
+as above), the member hits its usage limit (8) or `--timeout` runs out (3). After an exit 7, tell the user what the member waits for, then run the same wait again with
 `--through-input` in the background: it ends once the user has answered the prompt and the member has finished.
 
 ## Summon and ask

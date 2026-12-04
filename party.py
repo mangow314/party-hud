@@ -139,7 +139,7 @@ def main():
     ap.add_argument(
         "--through-input",
         action="store_true",
-        help="with --report-text --wait --after: keep waiting while the member waits for input, instead of exit 7, until it has a report newer than EPOCH (0), hits its usage limit (8) or --timeout ends (3)",
+        help="with --report-text --wait --after: keep waiting while the member waits for input, instead of exit 7, until it has a report newer than EPOCH (0; agy and grok: until it stops waiting), hits its usage limit (8) or --timeout ends (3)",
     )
     ap.add_argument("--timeout", type=float)
     ap.add_argument("--width", type=int)
