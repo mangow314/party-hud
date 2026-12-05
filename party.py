@@ -86,7 +86,7 @@ def main():
         description="tmux party sidebar: sessions as squads, agents as members",
         epilog="--ask, --report-text and --summon save each round under ${XDG_STATE_HOME:-~/.local/state}/party-hud/crew/ "
         "(kept 14 days). Exit code 5: the action was done but saving failed (see stderr). "
-        "--report-text exit code 7: the member is waiting for input, stdout is the end of its screen. "
+        "--report-text exit code 7 (not with --through-input): the member is waiting for input, stdout is the end of its screen. "
         "--report-text --wait exit code 8: the member hit its usage limit, stdout is the limit message. "
         "Exit code 6: the rules do not allow it (stderr says which one).",
     )
@@ -136,6 +136,11 @@ def main():
         help="with --summon: codex runs in an enforced read-only sandbox; claude, grok and agy start in their own plan mode (the agent refuses edits itself, the system does not enforce it; agy still asks permission to run shell commands, codex to run one outside its sandbox, and the HUD then shows it as waiting)",
     )
     ap.add_argument("--wait", action="store_true")
+    ap.add_argument(
+        "--through-input",
+        action="store_true",
+        help="with --report-text --wait --after: keep waiting while the member waits for input, instead of exit 7, until it has a report newer than EPOCH (0; agy and grok: until it stops waiting), hits its usage limit (8) or --timeout ends (3)",
+    )
     ap.add_argument("--timeout", type=float)
     ap.add_argument("--width", type=int)
     ap.add_argument(
@@ -192,7 +197,12 @@ def main():
     elif args.report_text is not None:
         read = {}
         rc, out, err = report_text(
-            args.report_text, args.wait, 600 if args.timeout is None else args.timeout, args.after, read
+            args.report_text,
+            args.wait,
+            600 if args.timeout is None else args.timeout,
+            args.after,
+            args.through_input,
+            read,
         )
         record_seen = rc == 0 and bool(out) and "round" in read
         if rc in (0, 7, 8) and out:

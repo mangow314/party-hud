@@ -19,7 +19,7 @@ lead's pane id, `null` for an agent with no lead) and `role` (the pane option `@
 ## Reading a report from a script
 
 ```sh
-python3 ~/.tmux/plugins/party-hud/party.py --report-text PANE [--wait] [--timeout SEC]
+python3 ~/.tmux/plugins/party-hud/party.py --report-text PANE [--wait [--after EPOCH [--through-input]]] [--timeout SEC]
 ```
 
 `PANE` is a tmux pane id such as `%12`. Without `--wait` it prints the member's current report at once. With `--wait`,
@@ -33,12 +33,17 @@ yet, it waits until that stops and then prints. `--timeout` is the most seconds 
 | 3 | `--timeout` ran out while waiting |
 | 4 | The pane exists but is not a known agent |
 | 5 | The report was printed but saving the round failed (see below) |
-| 7 | With `--wait --after`: the member is waiting for input and has no new report from this round. stdout is the last 20 non-empty lines of its screen, stderr `PANE is waiting for input` |
+| 7 | With `--wait --after` and without `--through-input`: the member is waiting for input and has no new report from this round. stdout is the last 20 non-empty lines of its screen, stderr `PANE is waiting for input` |
 | 8 | With `--wait`: the member's newest turn ended on its usage limit (Claude Code and Codex only). stdout is the agent's limit message, stderr `PANE hit a usage limit`. With `--after`, only a limit hit after `EPOCH` counts |
 
 Exit 8 comes at once, without waiting for the member to stop working. The limit stays until someone sends the member a new prompt, so asking again before the limit resets gives 8 again: take it to the user. Until then the HUD shows the member as waiting, so `--dismiss` refuses it like any waiting member.
 
 Exit 7 needs a snapshot taken after the question, so right after `--ask` it can take a moment. A member that waits for input while it still has subagents running does not give 7 until they finish; if they never finish, it waits until `--timeout` (exit 3). Only Claude Code and Codex reports carry a time; for agy and grok, `--after` only waits for a snapshot newer than `EPOCH` in which the member is not working, so the printed lines may be from before it started.
+
+`--through-input` (needs `--wait --after`, exit 2 otherwise) never gives 7: while the member waits for input with no
+report newer than `EPOCH`, it keeps waiting, until such a report exists (0; for agy and grok, until it stops waiting,
+as above), the member hits its usage limit (8) or `--timeout` runs out (3). After an exit 7, tell the user what the member waits for, then run the same wait again with
+`--through-input` in the background: it ends once the user has answered the prompt and the member has finished.
 
 ## Summon and ask
 
@@ -100,7 +105,7 @@ Exit 0 closed (nothing is saved), 2 not in tmux, not a pane id, pane does not ex
 | 4 | The pane is not a known agent |
 | 5 | The action was done but saving the round failed (stderr says why) |
 | 6 | The rules do not allow it; stderr says which one (`--summon` by a summoned member, `--ask`, `--dismiss`) |
-| 7 | `--report-text --wait --after`: the member is waiting for input and has no new report |
+| 7 | `--report-text --wait --after` without `--through-input`: the member is waiting for input and has no new report |
 | 8 | `--report-text --wait`: the member hit its usage limit; stdout is the limit message |
 
 ## Working together
