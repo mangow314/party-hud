@@ -638,3 +638,30 @@ def test_claude_at_the_usage_limit_and_at_a_prompt_is_waiting_without_reason_lim
     for p in ("%20", "%21"):
         assert (new[p]["status"], new[p]["limit"]) == ("waiting", LIMIT)
         assert "reason" not in new[p]
+
+
+def by_window(monkeypatch, windows, agents):
+    """resolve_pane against tmux panes {pane: window name}, of which the panes in agents are agents."""
+    monkeypatch.setattr(collect, "get_snapshot", lambda: {"towns": [{"agents": [{"pane": p} for p in agents]}]})
+    monkeypatch.setattr(collect, "read_tmux", lambda: [{"pane_id": p, "window_name": w} for p, w in windows.items()])
+
+
+def test_resolve_pane_gives_the_one_agent_in_windows_of_that_name(monkeypatch):
+    by_window(monkeypatch, {"%1": "lead-hud", "%2": "lead-hud", "%3": "lead-kb"}, ["%2", "%3"])
+    assert collect.resolve_pane("lead-hud") == ("%2", "")
+
+
+def test_resolve_pane_without_an_agent_of_that_window_name_gives_none(monkeypatch):
+    by_window(monkeypatch, {"%1": "lead-hud", "%3": "lead-kb"}, ["%3"])
+    assert collect.resolve_pane("lead-hud") == (None, "no agent in a window named lead-hud\n")
+
+
+def test_resolve_pane_with_several_agents_of_that_window_name_gives_none(monkeypatch):
+    by_window(monkeypatch, {"%1": "lead-hud", "%2": "lead-hud"}, ["%1", "%2"])
+    assert collect.resolve_pane("lead-hud") == (None, "2 agents in windows named lead-hud: %1 %2\n")
+
+
+def test_resolve_pane_passes_a_pane_id_through_without_reading_tmux(monkeypatch):
+    monkeypatch.setattr(collect, "get_snapshot", lambda: pytest.fail("read the snapshot"))
+    monkeypatch.setattr(collect, "read_tmux", lambda: pytest.fail("read tmux"))
+    assert collect.resolve_pane("%7") == ("%7", "")

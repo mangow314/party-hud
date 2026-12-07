@@ -12,7 +12,7 @@ The HUD itself only reads. These subcommands open or close a pane or send keys o
 ## When to use which
 
 - `--summon AGENT`: you need a new helper. Opens a pane running `claude`, `codex`, `agy` or `grok` and waits until the agent's process runs there and its screen has stopped changing; it does not check that the agent reads input yet.
-- `--ask PANE TEXT`: you have a pane id (from `--summon` or `%N` of a running agent) and want to send it a question.
+- `--ask PANE TEXT`: you have a pane id (from `--summon` or `%N` of a running agent) and want to send it a question. `--ask` and `--report-text` also take the name of the tmux window the agent runs in (such as `lead-hud`), when it is the only agent in windows of that name; otherwise exit 2 and nothing is sent (stderr `no agent in a window named NAME` or `N agents in windows named NAME: …`).
 - `--report-text PANE --wait --after EPOCH`: you sent a question and need the answer. Blocks until the agent has finished a report newer than your question, then prints it.
 - `--dismiss PANE`: you read the answer and expect no follow-up. Closes a member you summoned.
 
@@ -33,7 +33,7 @@ The HUD itself only reads. These subcommands open or close a pane or send keys o
 - Pastes TEXT into the agent's pane as one paste (several lines included) and presses Enter.
 - stdout: the time sent (epoch seconds). Keep it for `--after`.
 - Refused with exit 6 and nothing is sent, stderr says which: the pane is a member of another lead whose pane still exists (`PANE is crew of LEAD`), or it waits for input and has not answered its newest turn (`PANE: waiting for input, not sent`; agy and grok: whenever they wait). A member that waits only because of its usage limit can be asked. Your own members, agents with no lead and members whose lead pane is gone can be asked.
-- Exit: 0 sent, 2 bad or missing pane or tmux failure, 4 pane is not a known agent, 6 the rules do not allow it (stderr says which one).
+- Exit: 0 sent, 2 bad or missing pane, a window name no single agent has, or tmux failure, 4 pane is not a known agent, 6 the rules do not allow it (stderr says which one).
 
 `party.py --report-text PANE --wait --after EPOCH [--through-input] [--timeout SEC]`
 - Waits while the agent is working, has subagents running, or has a finished subagent whose result its main conversation has not answered yet, and until a report newer than EPOCH exists, then prints it. `--after` requires `--wait`. `--timeout` default 600.
@@ -42,7 +42,7 @@ The HUD itself only reads. These subcommands open or close a pane or send keys o
 - `--through-input` (needs `--wait --after`) never returns 7: while the agent waits for input with no report newer than EPOCH it keeps waiting, until such a report exists (0; agy and grok: until they stop waiting), a usage limit (8) or the timeout (3).
 - A member that waits for input while it has subagents running, or a finished subagent's result not yet answered, does not give 7; it keeps waiting. It gives 7 once the subagents are done and their results are handled; if that never happens, the wait ends at the timeout (exit 3).
 - If the newest turn of a claude or codex member ended on its usage limit, `--wait` returns 8 at once: stdout is the agent's limit message, stderr `PANE hit a usage limit`. With `--after`, only a limit hit after EPOCH counts.
-- Exit: 0 printed (a known agent with no report: empty stdout, stderr `no report for PANE`), 2 bad arguments or missing pane, 3 timeout, 4 not a known agent, 7 waiting for input (never with `--through-input`), 8 hit a usage limit.
+- Exit: 0 printed (a known agent with no report: empty stdout, stderr `no report for PANE`), 2 bad arguments, missing pane or a window name no single agent has, 3 timeout, 4 not a known agent, 7 waiting for input (never with `--through-input`), 8 hit a usage limit.
 - Only claude and codex reports carry a time. For agy and grok, `--after` only waits for a snapshot newer than EPOCH in which the agent is not working, so it can print the pane's lines from before the agent started. Prefer codex or claude when you need this round's answer.
 
 `party.py --dismiss PANE`

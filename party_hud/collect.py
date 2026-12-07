@@ -343,6 +343,20 @@ def wait_channel(pane):
     return "party-" + pane.lstrip("%")
 
 
+def resolve_pane(target):
+    """(pane id, "") for a %N target as given, or for a tmux window name the pane of the one agent in windows of that
+    name; (None, the message for stderr) when no agent or more than one has it."""
+    if target.startswith("%"):
+        return target, ""
+    agents = {a["pane"] for t in get_snapshot()["towns"] for a in t["agents"]}
+    hits = [p["pane_id"] for p in read_tmux() if p["window_name"] == target and p["pane_id"] in agents]
+    if len(hits) == 1:
+        return hits[0], ""
+    if not hits:
+        return None, f"no agent in a window named {target}\n"
+    return None, f"{len(hits)} agents in windows named {target}: {' '.join(hits)}\n"
+
+
 def report_text(pane, wait=False, timeout=600, after=None, through_input=False, read=None):
     """(rc, stdout, stderr) for party.py --report-text; rc 0 ok, 2 bad or missing pane, 3 timeout, 4 not an agent, 7
     waiting for input, 8 hit a usage limit (wait, after and through_input: docs/crew.md). A dict passed as read gets

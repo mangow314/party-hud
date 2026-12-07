@@ -6,7 +6,7 @@ import subprocess
 import sys
 import time
 
-from party_hud.collect import FIELD_SEP, get_snapshot, pane_values, report_text, turn_answered
+from party_hud.collect import FIELD_SEP, get_snapshot, pane_values, report_text, resolve_pane, turn_answered
 from party_hud.common import tmux_run
 from party_hud.sidebars import (
     crew_asked,
@@ -85,7 +85,9 @@ def main():
     ap = argparse.ArgumentParser(
         description="tmux party sidebar: sessions as squads, agents as members",
         epilog="--ask, --report-text and --summon save each round under ${XDG_STATE_HOME:-~/.local/state}/party-hud/crew/ "
-        "(kept 14 days). Exit code 5: the action was done but saving failed (see stderr). "
+        "(kept 14 days). --ask and --report-text take PANE as a pane id (%N) or as the name of a tmux window, which must "
+        "hold exactly one agent among all windows of that name (exit 2, nothing sent, when none or several do). "
+        "Exit code 5: the action was done but saving failed (see stderr). "
         "--report-text exit code 7 (not with --through-input): the member is waiting for input, stdout is the end of its screen. "
         "--report-text --wait exit code 8: the member hit its usage limit, stdout is the limit message. "
         "Exit code 6: the rules do not allow it (stderr says which one).",
@@ -195,9 +197,13 @@ def main():
 
         run_report(args.report or None, args.fixture)
     elif args.report_text is not None:
+        pane, err = resolve_pane(args.report_text)
+        if pane is None:
+            sys.stderr.write(err)
+            sys.exit(2)
         read = {}
         rc, out, err = report_text(
-            args.report_text,
+            pane,
             args.wait,
             600 if args.timeout is None else args.timeout,
             args.after,
@@ -206,20 +212,24 @@ def main():
         )
         record_seen = rc == 0 and bool(out) and "round" in read
         if rc in (0, 7, 8) and out:
-            save_err = crew_replied(args.report_text, out, rc)
+            save_err = crew_replied(pane, out, rc)
             if save_err:
                 rc, err = (5 if rc == 0 else rc), err + save_err
         sys.stdout.write(out)
         sys.stdout.flush()
         if record_seen:
             try:
-                mark_seen(args.report_text, read["round"])
+                mark_seen(pane, read["round"])
             except OSError as e:
                 err += f"could not record the report as read: {e}\n"
         sys.stderr.write(err)
         sys.exit(rc)
     elif args.ask is not None:
-        rc, out, err = ask(*args.ask)
+        pane, err = resolve_pane(args.ask[0])
+        if pane is None:
+            sys.stderr.write(err)
+            sys.exit(2)
+        rc, out, err = ask(pane, args.ask[1])
         sys.stdout.write(out)
         sys.stderr.write(err)
         sys.exit(rc)
