@@ -335,7 +335,7 @@ def test_report_pane_through_party_restores_the_terminal_settings(report_through
 def by_name(monkeypatch, flag, called):
     monkeypatch.setattr(party, "resolve_pane", lambda t: ("%9", "") if t == "lead-hud" else (None, f"none: {t}\n"))
     monkeypatch.setattr(party, "ask", lambda *a: called.append(a[0]) or (0, "1\n", ""))
-    monkeypatch.setattr(party, "report_text", lambda *a: called.append(a[0]) or (0, "done\n", ""))
+    monkeypatch.setattr(party, "report_text", lambda *a: called.append(a[0]) or a[-1].update(round=1) or (0, "d\n", ""))
     monkeypatch.setattr(party, "crew_replied", lambda *a: called.append(a[0]) or "")
     monkeypatch.setattr(party, "mark_seen", lambda *a: called.append(a[0]))
 

@@ -29,7 +29,7 @@ yet, it waits until that stops and then prints. `--timeout` is the most seconds 
 | Exit code | Meaning |
 |---|---|
 | 0 | Report printed. A known agent with no report also exits 0: stdout is empty and stderr says `no report for PANE` |
-| 2 | Bad arguments (not a pane id, bad timeout) or the pane does not exist |
+| 2 | Bad arguments (not a pane id, bad timeout), the pane does not exist, or a window name that no agent or several agents have |
 | 3 | `--timeout` ran out while waiting |
 | 4 | The pane exists but is not a known agent |
 | 5 | The report was printed but saving the round failed (see below) |
