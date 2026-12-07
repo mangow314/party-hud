@@ -330,3 +330,34 @@ def test_report_pane_through_party_last_writes_mouse_off_cursor_on_and_main_scre
 def test_report_pane_through_party_restores_the_terminal_settings(report_through_party):
     _, _, before, after = report_through_party
     assert settled(after) == settled(before)
+
+
+def by_name(monkeypatch, flag, called):
+    monkeypatch.setattr(party, "resolve_pane", lambda t: ("%9", "") if t == "lead-hud" else (None, f"none: {t}\n"))
+    monkeypatch.setattr(party, "ask", lambda *a: called.append(a[0]) or (0, "1\n", ""))
+    monkeypatch.setattr(party, "report_text", lambda *a: called.append(a[0]) or (0, "done\n", ""))
+    monkeypatch.setattr(party, "crew_replied", lambda *a: called.append(a[0]) or "")
+    monkeypatch.setattr(party, "mark_seen", lambda *a: called.append(a[0]))
+
+    def run(target):
+        monkeypatch.setattr(sys, "argv", ["party.py", flag, target, *(["hi"] if flag == "--ask" else [])])
+        with pytest.raises(SystemExit) as e:
+            party.main()
+        return e.value.code
+
+    return run
+
+
+@pytest.mark.parametrize("flag", ["--ask", "--report-text"])
+def test_a_name_that_names_no_single_agent_is_rc_2_and_sends_and_saves_nothing(monkeypatch, capsys, flag):
+    called = []
+    assert by_name(monkeypatch, flag, called)("lead-kb") == 2
+    assert called == []
+    assert capsys.readouterr().err == "none: lead-kb\n"
+
+
+@pytest.mark.parametrize("flag", ["--ask", "--report-text"])
+def test_a_name_reaches_the_action_and_the_saved_round_as_its_pane(monkeypatch, flag):
+    called = []
+    assert by_name(monkeypatch, flag, called)("lead-hud") == 0
+    assert called and set(called) == {"%9"}

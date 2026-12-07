@@ -22,7 +22,7 @@ lead's pane id, `null` for an agent with no lead) and `role` (the pane option `@
 python3 ~/.tmux/plugins/party-hud/party.py --report-text PANE [--wait [--after EPOCH [--through-input]]] [--timeout SEC]
 ```
 
-`PANE` is a tmux pane id such as `%12`. Without `--wait` it prints the member's current report at once. With `--wait`,
+`PANE` is a tmux pane id such as `%12`, or the name of a tmux window (see "Addressing by window name" below). Without `--wait` it prints the member's current report at once. With `--wait`,
 if the member is working, still has subagents running, or has a finished subagent the main conversation has not answered
 yet, it waits until that stops and then prints. `--timeout` is the most seconds to wait (default 600).
 
@@ -68,12 +68,22 @@ python3 ~/.tmux/plugins/party-hud/party.py --report-text "$m" --wait --after "$t
 - For a review, pass `--read-only` to codex (the sandbox enforces it); to change code, do not. For claude, agy and grok you may omit it and write "do not edit files" in the question; then nothing stops an edit except the permission settings the user has in that agent.
 - A member that was itself summoned (its pane has a lead that still exists) cannot summon: exit 6, nothing is opened, stderr `PANE is crew of LEAD: report to your lead instead of summoning`. If the lead's pane is gone, it works as usual.
 
+### Addressing by window name
+
+`--ask` and `--report-text` take, in place of a pane id, the name of a tmux window, for example `lead-hud` from
+`tmux new-window -n lead-hud`. It stands for the one agent pane in all windows of that name. A pane id keeps a lead
+reachable only until its pane is reopened; a window name set with `-n` or `rename-window` stays, since tmux then turns
+off `automatic-rename` for that window. It works for every agent kind and needs nothing from the agent.
+If no agent pane or more than one is in windows of that name, both exit 2 and send nothing, with stderr
+`no agent in a window named NAME` or `N agents in windows named NAME: %1 %2`. An argument that starts with `%` is
+always a pane id. `--dismiss` and `--role` take a pane id only.
+
 `--ask` exit codes:
 
 | Exit code | Meaning |
 |---|---|
 | 0 | Sent; stdout is the time just before sending |
-| 2 | Bad or missing pane, or tmux failure |
+| 2 | Bad or missing pane, a window name that no agent or several agents have (nothing is sent), or tmux failure |
 | 4 | The pane exists but is not a known agent |
 | 5 | Sent, but saving the round failed (see below) |
 | 6 | Not allowed, nothing is sent. The pane is a member of another lead whose pane still exists (stderr `PANE is crew of LEAD`), or it waits for input and its newest turn has no final answer (stderr `PANE: waiting for input, not sent`), unless it waits only because of its usage limit (`limit`) |
@@ -100,7 +110,7 @@ Exit 0 closed (nothing is saved), 2 not in tmux, not a pane id, pane does not ex
 | Code | Meaning |
 |---|---|
 | 0 | Done |
-| 2 | Bad arguments, not in tmux, unknown agent, missing pane or tmux failure |
+| 2 | Bad arguments, not in tmux, unknown agent, missing pane, a window name that no single agent has (`--ask`, `--report-text`) or tmux failure |
 | 3 | Timeout (`--summon` ready, or `--report-text --wait`); the pane may still be alive |
 | 4 | The pane is not a known agent |
 | 5 | The action was done but saving the round failed (stderr says why) |
