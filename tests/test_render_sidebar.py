@@ -607,12 +607,12 @@ def test_member_at_the_usage_limit_says_limit_in_a_33_column_card(agents):
 
 @pytest.mark.parametrize("role", ["總監", "a-role-longer-than-eight", "監"])
 @pytest.mark.parametrize("name", ["lead", "a long name " * 4, "你好世界你好世界你好"])
-def test_role_shows_before_the_name_in_every_33_column_card(agents, role, name):
-    a = dict(agents[0], role=role, name=name)
-    for art_card in (False, True):
-        rows = [strip(ln) for ln in render.card(a, 33, False, art_card)]
-        assert all(width(ln) == 33 for ln in rows)
-        assert common.clip(role, render.ROLE_MAX) in rows[1]
+def test_role_shows_before_the_name_in_every_33_and_23_column_card(agents, role, name):
+    for a in (dict(agents[0], role=role, name=name), dict(agents[0], role=role, name=name, lead="%9")):
+        for cols, art_card in ((33, False), (33, True), (23, False), (23, True)):
+            rows = [strip(ln) for ln in render.card(a, cols, False, art_card)]
+            assert all(width(ln) == cols for ln in rows)
+            assert common.clip(role, render.ROLE_MAX)[:2] in rows[1]
     assert common.fg("amber", True) in "".join(render.card(a, 33, False))
 
 
@@ -703,7 +703,7 @@ def test_a_role_pane_is_pinned_on_the_top_row_even_from_another_squad(snap):
         rows = strip(render.render(towns, cols, "%1", row_map=rm)).splitlines()
         assert "總監" in rows[0] and "一個" in rows[0]
         assert width(rows[0]) == cols
-        assert rm[0] == ("agent", "%4")
+        assert rm[0] == ("pin", "%4")
         assert rows[1].startswith("╭─ Squads")
 
 
@@ -729,7 +729,7 @@ def test_squad_summary_leaves_out_the_least_urgent_counts_that_do_not_fit():
 
 
 @pytest.mark.parametrize("art_on", [False, True], ids=["text", "art"])
-def test_narrow_squad_row_keeps_8_cells_of_the_name_and_the_most_urgent_count(towns, art_on):
+def test_narrow_squad_row_keeps_6_cells_of_the_name_and_the_most_urgent_count(towns, art_on):
     five = [
         dict(towns[0]["agents"][0], pane=f"%{50 + k}", status=s)
         for k, s in enumerate(("waiting", "working", "done", "idle", "sleep"))
@@ -737,8 +737,8 @@ def test_narrow_squad_row_keeps_8_cells_of_the_name_and_the_most_urgent_count(to
     rows = strip(
         render.render([dict(towns[0], name="projects-long", agents=five)], NARROW, "%50", art=art_on)
     ).splitlines()
-    head = next(ln for ln in rows if "project" in ln)
-    assert "projects" in head or "project…" in head
+    head = next(ln for ln in rows if "proje" in ln)
+    assert "proje" in head
     assert "!1" in head
     assert "zzz" not in head
     assert width(head) == NARROW
@@ -766,4 +766,35 @@ def test_pinned_rows_leave_the_selected_card_whole_on_a_short_screen(crowd):
 
 def test_sidebar_key_help_fits_a_narrow_sidebar():
     rows = render.help_screen("sidebar", NARROW, 30)
+    assert all(width(strip(ln)) == NARROW for ln in rows)
+
+
+def test_narrow_card_says_limit_at_the_usage_limit(agents):
+    a = dict(agents[0], reason="limited", name="a long name " * 4)
+    for art_on in (False, True):
+        rows = [strip(ln) for ln in render.card(a, NARROW, False, art_on)]
+        assert "! limit" in rows[1]
+        assert all(width(ln) == NARROW for ln in rows)
+
+
+@pytest.mark.parametrize("art_on", [False, True], ids=["text", "art"])
+def test_narrow_card_shows_a_recent_change_in_place_of_the_number(agents, art_on):
+    up = strip(render.card(dict(agents[1], hp_delta=40, sp_delta=-5), NARROW, False, art_on)[2])
+    assert "+40%" in up and "88%" not in up
+    assert "-5m" in up and "42m" not in up
+    assert width(up) == NARROW
+    colored = "".join(render.card(dict(agents[1], hp_delta=40, sp_delta=-5), NARROW, False, art_on))
+    assert common.fg("green", True) + "+" in colored
+    assert common.fg("red", True) + "-" in colored
+
+
+def test_a_change_too_wide_for_its_meter_leaves_the_number():
+    assert render.change_or("62%", "fg", 100, "%", 4) == ("62%", "fg")
+    assert render.change_or("62%", "fg", 100, "%", 5) == ("+100%", "green")
+    assert render.change_or("9m", "fg", -12, "m", 4) == ("-12m", "red")
+    assert render.change_or("9m", "fg", None, "m", 9) == ("9m", "fg")
+
+
+def test_report_key_help_overlay_fits_a_narrow_pane():
+    rows = render.help_overlay([" " * NARROW] * 30, "report", NARROW, 30)
     assert all(width(strip(ln)) == NARROW for ln in rows)

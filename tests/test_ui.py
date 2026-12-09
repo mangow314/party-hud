@@ -219,6 +219,29 @@ def test_mouse_move_hovers():
     assert pi("\x1b[<35;5;3M") == [("hover", 2)]
 
 
+def cursor_at(pane):
+    return {"focus": "party", "sel": pane, "squad": None, "peek": False}
+
+
+def test_hover_on_a_pinned_row_changes_nothing_and_a_click_jumps(towns):
+    st = cursor_at("%1")
+    assert ui.pointer("hover", ("pin", "%4"), st, towns, 5.0) == (None, None)
+    assert st["sel"] == "%1"
+    assert ui.pointer("click", ("pin", "%4"), st, towns, 5.0) == ("jump", None)
+    assert st["sel"] == "%4"
+
+
+def test_hover_on_a_card_selects_it_and_on_a_squad_row_waits(towns):
+    st = cursor_at("%1")
+    assert ui.pointer("hover", ("agent", "%2"), st, towns, 5.0) == (None, None)
+    assert st["sel"] == "%2"
+    assert ui.pointer("hover", ("squad", 1), st, towns, 5.0) == (None, (("squad", 1), 5.0))
+    assert st["sel"] == "%2"
+    assert ui.pointer("hover", ("squad", 0), st, towns, 5.0) == (None, None)
+    assert ui.pointer("click", ("squad", 1), st, towns, 5.0) == ("jump_squad", None)
+    assert ui.pointer("click", None, st, towns, 5.0) == (None, None)
+
+
 def test_wheel_is_k_and_j():
     assert pi("\x1b[<64;1;1M\x1b[<65;1;1M") == [("key", "k"), ("key", "j")]
 

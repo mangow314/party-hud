@@ -138,19 +138,31 @@ def stat_rows(a, width):
 COMPACT_STATS_MIN = 14
 
 
+def change_or(value, color, delta, unit, room):
+    """(text, color) of a meter's number: a recent change (+40%, -12m) in green or red while it fits room, else value."""
+    tag = f"{delta:+d}{unit}" if delta else ""
+    if tag and len(tag) <= room:
+        return tag, "green" if delta > 0 else "red"
+    return value, color
+
+
 def compact_stats(a, width):
-    """HP in percent and SP in minutes on one row of width cells, each over its own bar; HP alone below COMPACT_STATS_MIN."""
+    """HP in percent and SP in minutes on one row of width cells, each over its own bar; HP alone below COMPACT_STATS_MIN.
+    A recent change shows in place of the number."""
     hp, pts = a["hp"], sp_points(a)
     hp_col, num_col = hp_cols(a)
-    cur = f"{hp}%" if hp is not None else "--"
+    label = len(HP_ICON + "HP")
+    hpv = f"{hp}%" if hp is not None else "--"
     if pts is None or width < COMPACT_STATS_MIN:
-        return meter_row(HP_ICON + "HP", "hp", cur, num_col, "", hp, hp_col, width)
+        cur, col = change_or(hpv, num_col, a.get("hp_delta"), "%", width - label)
+        return meter_row(HP_ICON + "HP", "hp", cur, col, "", hp, hp_col, width)
     sw = (width - 1) // 2
-    sp_col = sp_color(pts * 100 / SP_MAX)
+    cur, col = change_or(hpv, num_col, a.get("hp_delta"), "%", width - 1 - sw - label)
+    spv, spc = change_or(f"{pts}m", "fg", a.get("sp_delta"), "m", sw - label)
     return (
-        meter_row(HP_ICON + "HP", "hp", cur, num_col, "", hp, hp_col, width - 1 - sw)
+        meter_row(HP_ICON + "HP", "hp", cur, col, "", hp, hp_col, width - 1 - sw)
         + " "
-        + meter_row(SP_ICON + "SP", "sp", f"{pts}m", "fg", "", pts * 100 / SP_MAX, sp_col, sw)
+        + meter_row(SP_ICON + "SP", "sp", spv, spc, "", pts * 100 / SP_MAX, sp_color(pts * 100 / SP_MAX), sw)
     )
 
 
@@ -195,7 +207,7 @@ def squad_summary(agents, room):
     return " ".join(s for s, _ in segs) + (RESET if segs else ""), sum(w for _, w in segs) + max(0, len(segs) - 1)
 
 
-SQUAD_NAME_KEEP = 8
+SQUAD_NAME_KEEP = 6
 
 
 def squad_line(i, t, width, lit, cursor=False, home=False, pulse=False):
@@ -249,12 +261,13 @@ def compact_rows(a, width, sel=True, icon=True):
     """The two rows of a narrow card, width cells each: class icon (icon False: none, a portrait shows the class), role,
     name and status icon; then compact_stats."""
     lead = f" {fg('blue')}{class_icon(a)}{RESET} " if icon else " "
-    role, name = role_and_name(a, width - 4 - (2 if icon else 0))
-    pad = width - 2 - (2 if icon else 0) - 1 - role_cells(role) - cw(name)
+    mark = status_label(a)[0] if a.get("reason") == "limited" else status_icon(a["status"])
+    role, name = role_and_name(a, width - 3 - cw(mark) - (2 if icon else 0))
+    pad = width - 2 - (2 if icon else 0) - cw(mark) - role_cells(role) - cw(name)
     return [
         (
             f"{lead}{role_tag(role)}{fg('fg', True) if sel else fg('dim')}{name}{RESET}"
-            f"{' ' * pad}{fg(STATUS_TAG[a['status']][2])}{status_icon(a['status'])}{RESET} "
+            f"{' ' * pad}{fg(STATUS_TAG[a['status']][2])}{mark}{RESET} "
         ),
         f" {compact_stats(a, width - 2)} ",
     ]
@@ -1259,7 +1272,8 @@ def render(
     """Squad list on top, then one card per member of the viewed squad.
     selected: pane id (None = your current Claude pane). peek: output lines that replace the cards.
     flash: pane ids whose card frame is in the flash color this frame; their squad's name row is too.
-    row_map: if a list is given, filled with screen row -> ("squad", i) / ("agent", pane) / None, for the mouse."""
+    row_map: if a list is given, filled with screen row -> ("squad", i) / ("agent", pane) / ("pin", pane) / None, for
+    the mouse."""
     global _tick
     _tick = tick
     width = max(MIN_WIDTH, width)
@@ -1344,7 +1358,7 @@ def render(
             squad_rows.append(more("▼", sum(u[2] for u in units[hi:])))
             targets.append(None)
     out = pins + box(f"Squads {len(towns)}", squad_rows, width)
-    targets = [("agent", a["pane"]) for a in pinned] + targets + [None]
+    targets = [("pin", a["pane"]) for a in pinned] + targets + [None]
 
     avail = height - len(out) - hint_h
     low, low_targets = [], []

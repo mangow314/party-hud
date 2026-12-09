@@ -50,8 +50,9 @@ The whole flow, from the sidebar to a report and back:
 The frame blinks when the member turns done or waiting, and a big HP or SP change shows next to the number for a few seconds.
 
 This is the card of a sidebar 29 columns wide or wider. The default sidebar is 24 columns, and there a card is one row
-shorter: the name row ends with the status icon only, HP shows in percent and SP in minutes on one row, and the model and
-the subagent count are left out. With images the portrait is smaller and the class icon is left out; without them the
+shorter: the name row ends with the status icon only (`! limit` at the usage limit), HP shows in percent and SP in
+minutes on one row, a big change shows in place of the number while it fits, and the model and the subagent count are
+left out. With images the portrait is smaller and the class icon is left out; without them the
 class name moves to the top border next to the agent.
 
 ## Quest reports: what it did

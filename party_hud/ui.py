@@ -222,6 +222,20 @@ def point_at(target, st, towns):
         st["focus"], st["sel"] = "party", value
 
 
+def pointer(kind, target, st, towns, now):
+    """A click or hover on a row_map target -> (action, pending), moving the cursor st. A hover on a squad row only
+    becomes pending (HOVER_REST later it views that squad); a hover on a pinned row does nothing, so a passing mouse does
+    not select a member of another squad."""
+    if not target or kind == "hover" and target[0] == "pin":
+        return None, None
+    if kind == "hover" and target[0] == "squad":
+        return None, (target, now) if current_squad(st, towns) != target[1] else None
+    point_at(target, st, towns)
+    if kind == "click":
+        return "jump_squad" if target[0] == "squad" else "jump", None
+    return None, None
+
+
 HOVER_REST = 0.15
 
 
@@ -1189,16 +1203,7 @@ def run_ui(fixture=None):
                     target = row_map[value] if 0 <= value < len(row_map) else None
                     if kind == "click":
                         note_click(value, target, frame_lines)
-                    if not target:
-                        pending = None
-                        continue
-                    if kind == "hover" and target[0] == "squad":
-                        pending = (target, time.time()) if current_squad(st, towns) != target[1] else None
-                        continue
-                    pending = None
-                    point_at(target, st, towns)
-                    if kind == "click":
-                        action = "jump_squad" if target[0] == "squad" else "jump"
+                    action, pending = pointer(kind, target, st, towns, time.time())
                 else:
                     pending = None
                     helping, eaten = help_toggle(value, helping)

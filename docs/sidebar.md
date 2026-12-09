@@ -32,14 +32,15 @@ and a pin marks the session the sidebar itself is in.
 ## Narrow sidebars and many squads
 
 - The sidebar is 24 columns by default. Below 29 columns each card is 4 rows instead of 5: the name row ends with the
-  status icon, HP in percent and SP in minutes share one row, and the model and subagent count are left out. With
+  status icon (`! limit` at the usage limit), HP in percent and SP in minutes share one row, a big change shows in place
+  of the number while it fits (`+40%`, `-5m`), and the model and subagent count are left out. With
   images the portrait is 4 x 2 cells instead of 6 x 3; without images the class name moves into the top border. From
   29 columns on the cards are the full ones, with portraits from 31.
 - In a narrow sidebar the name is cut first and HP keeps its full value.
-- A squad row keeps up to 8 cells of the squad's name; status counts that do not fit after it are left out, the least
+- A squad row keeps up to 6 cells of the squad's name; status counts that do not fit after it are left out, the least
   urgent first.
 - A pane with a role gets a row at the very top of the sidebar, above the Squads frame, whichever squad is in view;
-  click it to go to that pane.
+  click it to go to that pane. Moving the mouse over it selects nothing, so a passing mouse does not switch squads.
 - Runs of empty squads fold into one `+N empty` row (the squad under the cursor always shows).
 - With many squads the Squads frame shrinks around the viewed squad and shows `▲ n more` / `▼ n more`,
   so the selected card always stays on screen.
