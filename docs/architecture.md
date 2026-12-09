@@ -12,7 +12,7 @@ library only):
 | `codex_log.py` | finds a pane's Codex rollout and reads usage, turns and reports from it |
 | `collect.py` | reads tmux and puts the members together; agy and grok reports from the screen; the shared snapshot and its lock |
 | `markdown.py` | wraps text and lays out a Markdown subset into rows of a given width (pure functions; `render_markdown` remembers the last 32 layouts, so the same input gives the same output and it is still input in, text out) |
-| `render.py` | draws the squad list and cards from a snapshot (no I/O; the only state is the animation tick). The Squads frame gets the rows left after the selected card (or the first one), the border and the hint row; when the squads do not fit it keeps the viewed squad and as many neighbours as fit, with `▲ n more` / `▼ n more` rows (n counts squads, a folded `+N empty` run counts N) |
+| `render.py` | draws the squad list and cards from a snapshot (no I/O; the only state is the animation tick). The Squads frame gets the rows left after the selected card (or the first one), the border and the hint row; when the squads do not fit it keeps the viewed squad and as many neighbours as fit, with `▲ n more` / `▼ n more` rows (n counts squads, a folded `+N empty` run counts N). Above the frame, one row per member with a role, from any squad. Below `COMPACT_BELOW` (28) drawable columns a card is 4 rows (`compact_rows`) and its portrait is the small one (`SMALL_PORTRAIT_ID`, the portrait files sent again at 4 x 2 cells, since a placement's cell size is fixed per image id), so the portraits a sidebar sends follow its width (`sidebar_portraits`) |
 | `sidebars.py` | opens, closes, restarts and resizes sidebar panes; installs the hooks |
 | `ui.py` | the sidebar loop: input, cursor, redraws |
 

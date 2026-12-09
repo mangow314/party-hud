@@ -17,7 +17,7 @@ PORTRAIT_FILES = [
     "dancer",
 ]  # same order as CLASS_NAMES
 CREST_FILES = ["lion", "eagle", "wolf", "dragon", "stag", "phoenix", "sun", "moon"]
-PORTRAIT_CELLS, CREST_CELLS = (6, 3), (4, 2)
+PORTRAIT_CELLS, CREST_CELLS, SMALL_PORTRAIT_CELLS = (6, 3), (4, 2), (4, 2)
 PORTRAIT_ID, CREST_ID = 0x7A0100, 0x7A0200  # image id, also the placeholder's 24-bit foreground color
 # U+10EEEE placeholders carry row and column as diacritics (all 297 of kitty gen/rowcolumn-diacritics.txt)
 DIAC_HEX = (
@@ -44,6 +44,7 @@ BANNER_RATIOS = (4, 5, 6, 7, 8)
 BIG_PORTRAIT_ID = 0x7A0400
 LABEL_ID = 0x7A0500
 SELECT_BANNER_ID = 0x7A0600
+SMALL_PORTRAIT_ID = 0x7A0700
 LABEL_COLS = {"took": 8, "waited": 10, "asked": 9, "files": 9, "work": 8, "where": 9, "running": 11}  # one row tall
 SPLIT_MIN_WIDTH, SPLIT_SIDE_COLS, SPLIT_GAP, SPLIT_PORTRAIT_COLS = 100, 30, 2, 24
 SPLIT_BIG_PORTRAIT_COLS = 14
@@ -53,11 +54,12 @@ ART_MIN_WIDTH = 30
 
 def load_art():
     """art/ -> {image id: (PNG path, cols, rows)} (banners: (PNG path,)), or None if any of the 56 images is missing or
-    unreadable."""
+    unreadable. The small portraits are the portrait files again, at SMALL_PORTRAIT_CELLS."""
     art = {}
     for base, prefix, names, cells in (
         (PORTRAIT_ID, "portrait", PORTRAIT_FILES, PORTRAIT_CELLS),
         (CREST_ID, "crest", CREST_FILES, CREST_CELLS),
+        (SMALL_PORTRAIT_ID, "portrait", PORTRAIT_FILES, SMALL_PORTRAIT_CELLS),
         (BIG_PORTRAIT_ID, "portrait-big", PORTRAIT_FILES, ()),
         (BANNER_ID, "banner", BANNER_FILES, ()),
         (LABEL_ID, "label", list(LABEL_COLS), ()),
@@ -87,6 +89,10 @@ def art_supported(option, termname):
 
 def portrait_id(a):
     return PORTRAIT_ID + a["cls"]
+
+
+def small_portrait_id(a):
+    return SMALL_PORTRAIT_ID + a["cls"]
 
 
 def big_portrait_id(a):

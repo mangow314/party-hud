@@ -49,6 +49,11 @@ The whole flow, from the sidebar to a report and back:
 
 The frame blinks when the member turns done or waiting, and a big HP or SP change shows next to the number for a few seconds.
 
+This is the card of a sidebar 29 columns wide or wider. The default sidebar is 24 columns, and there a card is one row
+shorter: the name row ends with the status icon only, HP shows in percent and SP in minutes on one row, and the model and
+the subagent count are left out. With images the portrait is smaller and the class icon is left out; without them the
+class name moves to the top border next to the agent.
+
 ## Quest reports: what it did
 
 `prefix R` opens the Party Select screen in a pane over the current window (a floating pane on tmux 3.8+, a split on
@@ -181,7 +186,8 @@ sidebars. Setup: [docs/sidebar.md](docs/sidebar.md#after-a-tmux-resurrect-restor
 ### Role labels
 
 Give a pane a short role, such as `director`, and it shows in its color before the name on the card, in Party Select
-and on the report page, and as `role` in `--list --json`. The role is the tmux pane option `@party_role`: it ends with
+and on the report page, and as `role` in `--list --json`. Every pane with a role also gets a row at the very top of the
+sidebar, whichever squad is in view: its status icon, role and name; click it to go to that pane. The role is the tmux pane option `@party_role`: it ends with
 the pane, and it stays when another program starts in the same pane, so clear it when the role ends.
 
 ```sh
@@ -230,7 +236,7 @@ set -g pane-border-format '#{?#{@party_role},#[reverse bold] #{@party_role} #[de
 | `Esc` / `q` | Back to your pane / hide all sidebars |
 | `?` | Show / hide the key help (also in the quest report); while it is open `Esc` / `q` only close the help |
 
-Drag the sidebar border to resize; the width is remembered for all sidebars (minimum 30 columns).
+Drag the sidebar border to resize; the width is remembered for all sidebars (minimum 20 columns).
 
 ## Options
 
@@ -243,7 +249,7 @@ Set these in `~/.tmux.conf` before the plugin loads.
 | `@party_key_report` | `R` | Key for quest reports |
 | `@party_art` | `auto` | `on` / `off` forces images; `auto` uses them on Ghostty and Kitty |
 | `@party_anim` | `on` | `off` turns off the opening animation of the report pane and the sidebar's card blink and HP / SP `+N` / `-N` labels |
-| `@party_sidebar_width` | `34` | Sidebar width in columns |
+| `@party_sidebar_width` | `24` | Sidebar width in columns |
 
 ## How members are detected
 

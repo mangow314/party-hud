@@ -12,7 +12,7 @@ import zlib
 from datetime import datetime, timezone
 
 from . import claude_log
-from .art import ART_MIN_WIDTH, SPLIT_GAP, SPLIT_MIN_WIDTH, SPLIT_SIDE_COLS
+from .art import SPLIT_GAP, SPLIT_MIN_WIDTH, SPLIT_SIDE_COLS
 from .collect import (
     AGENT_CMDS,
     FIELD_SEP,
@@ -27,8 +27,8 @@ from .collect import (
 )
 from .common import CONTROL, CURSOR, PARTY_DIR, ROOT, cw, tmux, tmux_run
 
-SIDEBAR_WIDTH = 34
-SIDEBAR_MIN = ART_MIN_WIDTH
+SIDEBAR_WIDTH = 24
+SIDEBAR_MIN = 20
 
 
 EXE = shlex.join(

@@ -55,6 +55,7 @@ from .render import (
     select_widths,
     set_tick,
     side_labels,
+    sidebar_portraits,
     sp_points,
 )
 from .sidebars import (
@@ -1111,23 +1112,23 @@ def run_ui(fixture=None):
             # tmux drops passthrough without a trace while it redraws the client (split, switch, attach)
             shown_since = (shown_since or time.time()) if visible else None
             show_art = shown_since is not None and time.time() - shown_since >= ART_SETTLE
-            if art and show_art:
-                # just became visible (switched here, or attached from another terminal): resend all images
-                if not was_visible:
-                    sent.clear()
-                need = set(crest_ids(t["name"] for t in towns).values()) | {portrait_id(a) for a in agents}
-                for img in sorted(need - sent):
-                    sys.stdout.write(send_image(art, img, *art[img][1:]))
-                if need - sent:
-                    sys.stdout.flush()  # without this flush the last chunk stays buffered when the frame is unchanged
-                sent |= need
-            was_visible = show_art
             try:  # ask the terminal: shutil.get_terminal_size trusts COLUMNS, which goes stale after a resize
                 size = os.get_terminal_size(sys.stdout.fileno())
             except OSError:
                 import shutil
 
                 size = shutil.get_terminal_size()
+            if art and show_art:
+                # just became visible (switched here, or attached from another terminal): resend all images
+                if not was_visible:
+                    sent.clear()
+                need = set(crest_ids(t["name"] for t in towns).values()) | sidebar_portraits(agents, size.columns - 1)
+                for img in sorted(need - sent):
+                    sys.stdout.write(send_image(art, img, *art[img][1:]))
+                if need - sent:
+                    sys.stdout.flush()  # without this flush the last chunk stays buffered when the frame is unchanged
+                sent |= need
+            was_visible = show_art
             lines = (capture(st["sel"]) if not fixture else []) if st["peek"] and st["sel"] and visible else None
             busy = False
             try:

@@ -73,7 +73,9 @@ def test_all_56_images_present(art_dir):
             return (f.read(), *imgs[k][1:])
 
     assert imgs
-    assert len(imgs) == 56
+    assert len(imgs) == 64
+    assert rd(art.SMALL_PORTRAIT_ID + 3) == (b"PNG\x03", 4, 2)
+    assert rd(art.PORTRAIT_ID + 3) == (b"PNG\x03", 6, 3)
     assert rd(art.select_banner_id(7)) == (b"PNG" + bytes([51 + 3]),)
     assert rd(art.label_id("running")) == (b"PNG" + bytes([50]),)
     assert rd(art.banner_id("waiting", True, False, 7)) == (b"PNG" + bytes([28 + 2 * 4 + 1]),)

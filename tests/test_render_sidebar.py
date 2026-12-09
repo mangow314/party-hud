@@ -294,7 +294,9 @@ def test_art_two_rows_per_squad(art_page):
 
 
 def test_squad_summary_counts_idle_members_between_done_and_asleep():
-    assert strip(render.squad_summary([{"status": s} for s in ("sleep", "idle", "idle", "done")])[0]) == "✓1 ·2 zzz 1"
+    assert (
+        strip(render.squad_summary([{"status": s} for s in ("sleep", "idle", "idle", "done")], 99)[0]) == "✓1 ·2 zzz 1"
+    )
 
 
 def test_viewed_squad_rows_are_warm_gold_and_own_squad_gets_the_pin(towns):
@@ -622,3 +624,146 @@ def test_role_and_name_fit_the_room_and_drop_the_role_when_there_is_no_room():
     for room in range(3, 20):
         role, name = render.role_and_name(a, room)
         assert role and common.cw(role) + 1 + common.cw(name) <= room
+
+
+NARROW = 23
+
+
+def with_role(snap, pane, role="總監"):
+    return [
+        dict(t, agents=[dict(a, role=role) if a["pane"] == pane else a for a in t["agents"]]) for t in snap["towns"]
+    ]
+
+
+@pytest.mark.parametrize("art_on", [False, True], ids=["text", "art"])
+def test_narrow_sidebar_box_lines_are_exactly_the_width(towns, art_on):
+    rows = strip(render.render(towns, NARROW, "%1", hints="sidebar", height=30, art=art_on)).splitlines()
+    assert any(ln.startswith("╔") for ln in rows)
+    assert all(width(ln) == NARROW for ln in rows if ln.startswith(tuple("╭│╰╔║╚")))
+    assert width(rows[-1]) <= NARROW
+
+
+@pytest.mark.parametrize("art_on", [False, True], ids=["text", "art"])
+def test_narrow_card_is_one_row_shorter_with_hp_and_sp_on_one_row(agents, art_on):
+    rows = [strip(ln) for ln in render.card(agents[1], NARROW, False, art_on)]
+    assert len(rows) == 4
+    assert all(width(ln) == NARROW for ln in rows)
+    assert "Frontend" in rows[1]
+    assert "HP" in rows[2] and "88%" in rows[2] and "SP" in rows[2] and "42m" in rows[2]
+
+
+def test_cards_of_28_columns_and_up_keep_the_full_layout(agents):
+    assert len(render.card(agents[1], 28, False)) == 5
+    assert len(render.card(agents[1], 27, False)) == 4
+
+
+def test_narrow_text_card_keeps_kind_and_class_name_in_the_title(agents):
+    title = strip(render.card(agents[1], NARROW, False)[0])
+    assert "claude" in title and "Warrior" in title
+
+
+def test_narrow_card_name_row_ends_with_the_status_icon(agents):
+    for a in (agents[0], dict(agents[1], status="done"), dict(agents[1], status="sleep")):
+        row = strip(render.card(a, NARROW, False)[1])
+        assert row.rstrip(" │║").endswith(render.status_icon(a["status"]))
+
+
+def test_narrow_card_keeps_role_and_name(agents):
+    row = strip(render.card(dict(agents[1], role="總監", name="kb-32"), NARROW, False)[1])
+    assert "總監 kb-32" in row
+
+
+def test_narrow_stat_row_without_sp_shows_only_hp(agents):
+    row = strip(render.card({**agents[1], "sp": None, "fresh": False}, NARROW, False)[2])
+    assert "HP" in row and "SP" not in row
+
+
+def test_narrow_art_card_uses_the_small_portrait(agents):
+    rows = render.card(agents[1], NARROW, False, True)
+    cols = render.SMALL_PORTRAIT_CELLS[0]
+    assert render.image_row(render.small_portrait_id(agents[1]), 0, cols) in rows[1]
+    assert render.image_row(render.small_portrait_id(agents[1]), 1, cols) in rows[2]
+    assert render.image_row(render.portrait_id(agents[1]), 0, render.PORTRAIT_CELLS[0]) not in "".join(rows)
+
+
+def test_portraits_to_send_follow_the_card_size(agents):
+    assert render.sidebar_portraits(agents, 33) == {render.portrait_id(a) for a in agents}
+    assert render.sidebar_portraits(agents, NARROW) == {render.small_portrait_id(a) for a in agents}
+
+
+def test_art_shows_below_the_compact_limit_but_not_between_it_and_the_art_width(towns):
+    assert "\U0010eeee" in render.render(towns, NARROW, "%1", art=True)
+    assert "\U0010eeee" not in render.render(towns, render.COMPACT_BELOW, "%1", art=True)
+
+
+def test_a_role_pane_is_pinned_on_the_top_row_even_from_another_squad(snap):
+    towns = with_role(snap, "%4")
+    for cols in (33, NARROW):
+        rm = []
+        rows = strip(render.render(towns, cols, "%1", row_map=rm)).splitlines()
+        assert "總監" in rows[0] and "一個" in rows[0]
+        assert width(rows[0]) == cols
+        assert rm[0] == ("agent", "%4")
+        assert rows[1].startswith("╭─ Squads")
+
+
+def test_no_pinned_row_without_a_role(towns):
+    assert strip(render.render(towns, NARROW, "%1")).splitlines()[0].startswith("╭─ Squads")
+
+
+def test_the_pinned_row_of_the_selected_pane_is_highlighted(snap):
+    towns = with_role(snap, "%4")
+    picked = render.render(towns, NARROW, "%4").splitlines()[0]
+    other = render.render(towns, NARROW, "%1").splitlines()[0]
+    assert strip(picked) == strip(other)
+    assert picked == render.highlight(other)
+
+
+def test_squad_summary_leaves_out_the_least_urgent_counts_that_do_not_fit():
+    five = [{"status": s} for s in ("waiting", "working", "done", "idle", "sleep")]
+    assert strip(render.squad_summary(five, 99)[0]) == "!1 ⠋1 ✓1 ·1 zzz 1"
+    assert strip(render.squad_summary(five, 8)[0]) == "!1 ⠋1 ✓1"
+    assert strip(render.squad_summary(five, 7)[0]) == "!1 ⠋1"
+    assert render.squad_summary(five, 7)[1] == 5
+    assert render.squad_summary(five, 1)[1] == 0
+
+
+@pytest.mark.parametrize("art_on", [False, True], ids=["text", "art"])
+def test_narrow_squad_row_keeps_8_cells_of_the_name_and_the_most_urgent_count(towns, art_on):
+    five = [
+        dict(towns[0]["agents"][0], pane=f"%{50 + k}", status=s)
+        for k, s in enumerate(("waiting", "working", "done", "idle", "sleep"))
+    ]
+    rows = strip(
+        render.render([dict(towns[0], name="projects-long", agents=five)], NARROW, "%50", art=art_on)
+    ).splitlines()
+    head = next(ln for ln in rows if "project" in ln)
+    assert "projects" in head or "project…" in head
+    assert "!1" in head
+    assert "zzz" not in head
+    assert width(head) == NARROW
+
+
+def test_narrow_crew_art_card_has_no_room_for_sp_and_keeps_the_width(agents):
+    rows = [strip(ln) for ln in render.card(dict(agents[1], lead="%2"), NARROW, False, True)]
+    assert all(width(ln) == NARROW for ln in rows)
+    assert "HP" in rows[2] and "SP" not in rows[2]
+
+
+def test_narrow_art_card_leaves_the_class_icon_to_the_portrait(agents):
+    rows = render.card(agents[1], NARROW, False, True)
+    assert render.class_icon(agents[1]) not in "".join(rows)
+    assert render.class_icon(agents[1]) in "".join(render.card(agents[1], NARROW, False))
+
+
+def test_pinned_rows_leave_the_selected_card_whole_on_a_short_screen(crowd):
+    pinned = [dict(t, agents=[dict(a, role="總監") for a in t["agents"]]) if k == 1 else t for k, t in enumerate(crowd)]
+    rows = strip(render.render(pinned, NARROW, "%200", None, "sidebar", 18)).splitlines()
+    assert len(rows) == 18
+    assert any(ln.startswith("╔") for ln in rows)
+    assert any(ln.startswith("╚") for ln in rows)
+
+
+def test_sidebar_key_help_fits_a_narrow_sidebar():
+    rows = render.help_screen("sidebar", NARROW, 30)
+    assert all(width(strip(ln)) == NARROW for ln in rows)

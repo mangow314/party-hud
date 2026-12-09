@@ -90,7 +90,7 @@ def render_step(cur, state, under, tick, tmp):
         status=status,
         tick=tick if cur["view"] == "window" else under[1],
         flash=cur.get("flash", ()),
-        main_cols=WIN_COLS - 35 if cur.get("sidebar", True) else WIN_COLS,
+        main_cols=WIN_COLS - sc.SIDEBAR_WIDTH - 1 if cur.get("sidebar", True) else WIN_COLS,
         sidebar=cur.get("sidebar", True),
     )
     els = list(win.body)

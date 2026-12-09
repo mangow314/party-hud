@@ -47,6 +47,8 @@ Codex 有 HP；agy、Grok 看得到忙不忙，也讀得到最後的回覆。
 
 隊員變成做完或等你時，卡片框線會閃爍；HP 或 SP 大幅變化時，數字旁會短暫顯示變化量。
 
+上圖是側欄寬 29 欄以上時的卡片。側欄預設 24 欄，這時卡片少一列：名稱列右邊只留狀態圖示，HP 改顯示百分比、SP 顯示分鐘，兩者放在同一列，模型和子代理數量不顯示。有圖時頭像縮小、不顯示職業圖示；沒有圖時，職業名稱移到上框，接在 agent 種類後面。
+
 ## 任務回報：看它做了什麼
 
 `prefix R` 會在目前的 window 上開一個 pane 顯示選隊畫面（tmux 3.8 以上是浮動 pane，舊版 tmux 則分割視窗）。
@@ -163,7 +165,7 @@ printf '%s' "$input" | ~/.tmux/plugins/party-hud/integrations/claude-statusline.
 
 ### 角色標籤
 
-替 pane 設一個短短的角色（例如 `總監`），隊員卡、選隊畫面和回報頁就會在名稱前用醒目的顏色顯示它，`--list --json` 也會多一個 `role` 欄位。角色存在 tmux 的 pane 選項 `@party_role`：pane 關掉就消失；同一個 pane 換跑別的程式時不會自動清掉，角色結束時要自己清。
+替 pane 設一個短短的角色（例如 `總監`），隊員卡、選隊畫面和回報頁就會在名稱前用醒目的顏色顯示它，`--list --json` 也會多一個 `role` 欄位。有角色的 pane 還會固定在側欄最上面各佔一列，不管正在看哪個小隊都在：狀態圖示、角色和名稱，點一下就跳到那個 pane。角色存在 tmux 的 pane 選項 `@party_role`：pane 關掉就消失；同一個 pane 換跑別的程式時不會自動清掉，角色結束時要自己清。
 
 ```sh
 python3 ~/.tmux/plugins/party-hud/party.py --role "$TMUX_PANE" 總監   # 在該 pane 裡設定
@@ -207,7 +209,7 @@ set -g pane-border-format '#{?#{@party_role},#[reverse bold] #{@party_role} #[de
 | `Esc`／`q` | 回到原本的 pane／收起全部側欄 |
 | `?` | 開／關按鍵說明（任務回報裡也能用）；說明開著時 `Esc`／`q` 只關說明 |
 
-拖側欄邊框可以調寬度，所有側欄會一起記住新寬度，最窄 30 欄。
+拖側欄邊框可以調寬度，所有側欄會一起記住新寬度，最窄 20 欄。
 
 ## 選項
 
@@ -220,7 +222,7 @@ set -g pane-border-format '#{?#{@party_role},#[reverse bold] #{@party_role} #[de
 | `@party_key_report` | `R` | 任務回報的鍵 |
 | `@party_art` | `auto` | `on`／`off` 強制開／關圖片；`auto` 在 Ghostty、Kitty 自動開 |
 | `@party_anim` | `on` | 設為 `off` 關閉報告頁的開場動畫，以及側欄的卡片閃爍和 HP／SP 的 `+N`／`-N` 標籤 |
-| `@party_sidebar_width` | `34` | 側欄寬度（欄） |
+| `@party_sidebar_width` | `24` | 側欄寬度（欄） |
 
 ## 怎麼認出隊員
 

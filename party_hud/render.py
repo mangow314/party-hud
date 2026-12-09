@@ -7,6 +7,7 @@ from .art import (
     CREST_CELLS,
     LABEL_COLS,
     PORTRAIT_CELLS,
+    SMALL_PORTRAIT_CELLS,
     SPLIT_GAP,
     SPLIT_MIN_WIDTH,
     SPLIT_PORTRAIT_COLS,
@@ -17,6 +18,7 @@ from .art import (
     image_row,
     label_id,
     portrait_id,
+    small_portrait_id,
 )
 from .collect import alerts
 from .common import BUILDINGS, CLASS_NAMES, RESET, STATUS_TAG, SUMMON_ICON, C, bg, class_icon, clip, cw, fg, printable
@@ -86,14 +88,20 @@ def model_badge(a, width):
     return spaced if cw(spaced) <= width else words[0]
 
 
-def stat_rows(a, width):
-    hp, left, top, pts = a["hp"], a.get("hp_left"), a.get("hp_max"), sp_points(a)
+def hp_cols(a):
+    """(bar color, value color) of the HP meter; the bar blinks dim at 10% or less."""
+    hp = a["hp"]
     hp_col = hp_color(hp) if hp is not None else "dim"
     if hp is not None and hp <= 10 and _tick % 2:
         hp_col = "dim"
+    return hp_col, hp_col if hp is not None and hp < 50 else "fg"
+
+
+def stat_rows(a, width):
+    hp, left, top, pts = a["hp"], a.get("hp_left"), a.get("hp_max"), sp_points(a)
+    hp_col, num_col = hp_cols(a)
     cur = fmt_tokens(left) if left is not None else f"{hp}%" if hp is not None else "--"
     tail = f"/{fmt_tokens(top)}" if left is not None and top else ""
-    num_col = hp_col if hp is not None and hp < 50 else "fg"
     sp_col = sp_color(pts * 100 / SP_MAX) if pts is not None else "dim"
     w = min(width, STAT_W, max(METER_MIN, width - cw(model_badge(a, width)) - 1))
     w = min(width, max(w, len(HP_ICON + "HP") + len(cur) + len(tail) + 1))
@@ -127,6 +135,25 @@ def stat_rows(a, width):
     return [hp_row, sp_row + right(f"{SUMMON_ICON}{n}" if n else "", "violet", a.get("sp_delta"))]
 
 
+COMPACT_STATS_MIN = 14
+
+
+def compact_stats(a, width):
+    """HP in percent and SP in minutes on one row of width cells, each over its own bar; HP alone below COMPACT_STATS_MIN."""
+    hp, pts = a["hp"], sp_points(a)
+    hp_col, num_col = hp_cols(a)
+    cur = f"{hp}%" if hp is not None else "--"
+    if pts is None or width < COMPACT_STATS_MIN:
+        return meter_row(HP_ICON + "HP", "hp", cur, num_col, "", hp, hp_col, width)
+    sw = (width - 1) // 2
+    sp_col = sp_color(pts * 100 / SP_MAX)
+    return (
+        meter_row(HP_ICON + "HP", "hp", cur, num_col, "", hp, hp_col, width - 1 - sw)
+        + " "
+        + meter_row(SP_ICON + "SP", "sp", f"{pts}m", "fg", "", pts * 100 / SP_MAX, sp_col, sw)
+    )
+
+
 def fmt_left(sec):
     return f" {int(sec // 60):3d}m" if sec >= 60 else f" {int(sec):3d}s"
 
@@ -154,21 +181,28 @@ def squad_marks(t, lit, cursor):
     return mark, name_col
 
 
-def squad_summary(agents):
+def squad_summary(agents, room):
+    """(text, cells) of the per-status counts, most urgent first; counts that would pass room cells are left out."""
     segs = []
     for status in ("waiting", "working", "done", "idle", "sleep"):
         n = sum(a["status"] == status for a in agents)
         if n:
             icon = "zzz " if status == "sleep" else status_icon(status)
-            segs.append((fg(STATUS_TAG[status][2]) + icon + str(n), cw(icon) + len(str(n))))
+            w = cw(icon) + len(str(n))
+            if sum(x for _, x in segs) + len(segs) + w > room:
+                break
+            segs.append((fg(STATUS_TAG[status][2]) + icon + str(n), w))
     return " ".join(s for s, _ in segs) + (RESET if segs else ""), sum(w for _, w in segs) + max(0, len(segs) - 1)
 
 
+SQUAD_NAME_KEEP = 8
+
+
 def squad_line(i, t, width, lit, cursor=False, home=False, pulse=False):
-    dots, right_w = squad_summary(t["agents"])
+    pin_w = 2 if home else 0
+    dots, right_w = squad_summary(t["agents"], width - 6 - min(cw(t["name"]), SQUAD_NAME_KEEP) - pin_w)
     if not t["agents"]:
         dots, right_w = fg("dim") + "(empty)", cw("(empty)")
-    pin_w = 2 if home else 0
     name = clip(t["name"], width - 5 - right_w - 1 - pin_w)
     pad = width - 4 - cw(name) - right_w - pin_w
     pin = f" {fg('gold')}{PIN_ICON}" if home else ""
@@ -209,6 +243,21 @@ def role_tag(role):
 
 def role_cells(role):
     return cw(role) + 1 if role else 0
+
+
+def compact_rows(a, width, sel=True, icon=True):
+    """The two rows of a narrow card, width cells each: class icon (icon False: none, a portrait shows the class), role,
+    name and status icon; then compact_stats."""
+    lead = f" {fg('blue')}{class_icon(a)}{RESET} " if icon else " "
+    role, name = role_and_name(a, width - 4 - (2 if icon else 0))
+    pad = width - 2 - (2 if icon else 0) - 1 - role_cells(role) - cw(name)
+    return [
+        (
+            f"{lead}{role_tag(role)}{fg('fg', True) if sel else fg('dim')}{name}{RESET}"
+            f"{' ' * pad}{fg(STATUS_TAG[a['status']][2])}{status_icon(a['status'])}{RESET} "
+        ),
+        f" {compact_stats(a, width - 2)} ",
+    ]
 
 
 def status_rows(a, width, sel=True):
@@ -280,7 +329,7 @@ HELP = {
 
 def help_box(mode, width, height):
     """(framed rows, left column, top row, box width) of the centered key help box."""
-    width = max(28, width)
+    width = max(MIN_WIDTH, width)
     keys = max(cw(k) for k, _ in HELP[mode]) + 1
     title = f"Keys · {mode}"
     boxw = min(width, max(5 + keys + max(cw(t) for _, t in HELP[mode]), cw(title) + 6))
@@ -296,7 +345,7 @@ def help_box(mode, width, height):
 
 def help_screen(mode, width, height):
     """Rows of the key help of a mode, exactly height rows of width cells: a framed list, blank rows, the hint on the last row."""
-    width = max(28, width)
+    width = max(MIN_WIDTH, width)
     framed, left, top, boxw = help_box(mode, width, height)
     out = [" " * width] * top + [" " * left + r + " " * (width - left - boxw) for r in framed]
     out = out[: height - 1]
@@ -345,7 +394,7 @@ def cols_of(row, start, end):
 def help_overlay(rows, mode, width, height):
     """Exactly height rows: the page rows in faint text with the key help box laid over the middle; left and right of the box the page text stays."""
     framed, left, top, boxw = help_box(mode, width, height)
-    width = max(28, width)
+    width = max(MIN_WIDTH, width)
     out = [dim_row(r) for r in rows[:height]] + [""] * (height - len(rows))
     for k, r in enumerate(framed[: height - top]):
         base = out[top + k]
@@ -1099,7 +1148,7 @@ def render_select(
 def squad_rows_art(t, pid, width, lit, cursor=False, home=False, pulse=False):
     tw = width - 2 - CREST_CELLS[0]
     agents = t["agents"]
-    dots, dots_w = squad_summary(agents)
+    dots, dots_w = squad_summary(agents, tw - 1 - min(cw(t["name"]), SQUAD_NAME_KEEP))
     name = clip(t["name"], tw - dots_w - 1)
     mark, name_col = squad_marks(t, lit, cursor)
     if pulse:
@@ -1124,7 +1173,11 @@ def squad_rows_art(t, pid, width, lit, cursor=False, home=False, pulse=False):
     ]
 
 
-def art_rows(a, width, sel):
+def art_rows(a, width, sel, compact=False):
+    if compact:
+        cols = SMALL_PORTRAIT_CELLS[0]
+        text = compact_rows(a, width - cols - 1, sel, icon=False)
+        return [f" {image_row(small_portrait_id(a), r, cols)}{t}" for r, t in enumerate(text)]
     pid = portrait_id(a)
     tw = width - PORTRAIT_CELLS[0] - 3
     label, lc = status_label(a)
@@ -1140,21 +1193,46 @@ def art_rows(a, width, sel):
     return [f" {image_row(pid, r, PORTRAIT_CELLS[0])} {t} " for r, t in enumerate(text)]
 
 
+COMPACT_BELOW = 28
+MIN_WIDTH = 19
+
+
+def sidebar_portraits(agents, width):
+    """Image ids of the portraits the cards of a width-cell sidebar show."""
+    return {small_portrait_id(a) if width < COMPACT_BELOW else portrait_id(a) for a in agents}
+
+
+def pin_row(a, width, sel):
+    """One row for a member with a role at the top of the sidebar: status icon, role, name."""
+    role, name = role_and_name(a, width - 4)
+    row = (
+        f" {fg(STATUS_TAG[a['status']][2])}{status_icon(a['status'])}{RESET} {role_tag(role)}"
+        f"{fg('fg', True)}{name}{RESET}"
+    )
+    row = pad_to(row, width)
+    return highlight(row) if sel else row
+
+
 def card(a, width, sel, art=False, lit=False):
     """lit: the frame in the flash color."""
     pad = "  " if a.get("lead") else ""
+    compact = width < COMPACT_BELOW
     width -= len(pad)
+    title = a.get("kind", "claude")
     if art:
-        rows = art_rows(a, width - 2, sel)
+        rows = art_rows(a, width - 2, sel, compact)
+    elif compact:
+        rows = compact_rows(a, width - 2, sel)
+        title = f"{title} · {CLASS_NAMES[a['cls']]}"
     else:
         rows = status_rows(a, width - 2, sel)
     if sel:
         # not ☞: its width is ambiguous and some terminals draw it 2 cells wide
         rows[0] = fg("gold", True) + "❯" + RESET + rows[0][1:]
-        lines = box(a.get("kind", "claude"), rows, width, "fg" if lit else "gold", double=True)
+        lines = box(title, rows, width, "fg" if lit else "gold", double=True)
     else:
         lines = box(
-            a.get("kind", "claude"),
+            title,
             rows,
             width,
             "fg" if lit else "warn" if a["status"] == "waiting" else "line",
@@ -1184,8 +1262,8 @@ def render(
     row_map: if a list is given, filled with screen row -> ("squad", i) / ("agent", pane) / None, for the mouse."""
     global _tick
     _tick = tick
-    width = max(28, width)
-    art = art and width >= ART_MIN_WIDTH
+    width = max(MIN_WIDTH, width)
+    art = art and (width >= ART_MIN_WIDTH or width < COMPACT_BELOW)
     inner = width - 2
     agents = [a for t in towns for a in t["agents"]]
     if selected is None:
@@ -1248,9 +1326,11 @@ def render(
             if not grew:
                 return lo, hi
 
+    pinned = [a for a in agents if a.get("role")]
+    pins = [pin_row(a, width, a is sel and not on_squad) for a in pinned]
     squad_rows, targets = [], [None]
     if units:
-        room = height - hint_h - below - 2
+        room = height - hint_h - below - 2 - len(pins)
         lo, hi = fit_squads(room)
         if lo > 0 or hi < len(units):
             lo, hi = fit_squads(room - 2)
@@ -1263,8 +1343,8 @@ def render(
         if hi < len(units):
             squad_rows.append(more("▼", sum(u[2] for u in units[hi:])))
             targets.append(None)
-    out = box(f"Squads {len(towns)}", squad_rows, width)
-    targets.append(None)
+    out = pins + box(f"Squads {len(towns)}", squad_rows, width)
+    targets = [("agent", a["pane"]) for a in pinned] + targets + [None]
 
     avail = height - len(out) - hint_h
     low, low_targets = [], []

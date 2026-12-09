@@ -305,20 +305,30 @@ def test_tidy_counts_a_report_pane_as_a_sidebar(monkeypatch):
     assert sorted(killed) == ["%1", "%2"]
 
 
-def test_sidebar_dragged_below_30_is_remembered_as_30(monkeypatch):
+def test_sidebar_dragged_below_20_is_remembered_as_20(monkeypatch):
     calls = []
 
     def tmux(*a):
         calls.append(a)
         if a[0] == "show-option":
-            return "34"
-        return "%9 1 22\n%8 1 34\n" if a[0] == "list-panes" else ""
+            return "24"
+        return "%9 1 12\n%8 1 24\n" if a[0] == "list-panes" else ""
 
     monkeypatch.setattr(sidebars, "tmux", tmux)
     sidebars.remember_width()
-    assert ("set-option", "-g", "@party_sidebar_width", "30") in calls
-    assert ("resize-pane", "-t", "%9", "-x", "30") in calls
-    assert ("resize-pane", "-t", "%8", "-x", "30") in calls
+    assert ("set-option", "-g", "@party_sidebar_width", "20") in calls
+    assert ("resize-pane", "-t", "%9", "-x", "20") in calls
+    assert ("resize-pane", "-t", "%8", "-x", "20") in calls
+
+
+def test_sidebar_width_is_24_unless_one_was_remembered(monkeypatch):
+    stored = {"value": ""}
+    monkeypatch.setattr(sidebars, "tmux", lambda *a: stored["value"])
+    assert sidebars.desired_width() == 24
+    stored["value"] = "34"
+    assert sidebars.desired_width() == 34
+    stored["value"] = "8"
+    assert sidebars.desired_width() == 20
 
 
 def test_window_switch_resets_that_windows_sidebar_width(monkeypatch):

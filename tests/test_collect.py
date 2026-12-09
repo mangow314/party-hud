@@ -132,7 +132,7 @@ def waiting_squad(tmp_path):
 def test_claude_sessions_status_waiting_makes_a_waiting_member(waiting_squad):
     wt = waiting_squad
     assert wt["%30"]["status"] == "waiting"
-    assert "!1" in strip(render.squad_summary([wt["%30"]])[0])
+    assert "!1" in strip(render.squad_summary([wt["%30"]], 99)[0])
 
 
 def test_workmux_done_icon_wins_over_sessions_status_waiting(waiting_squad):

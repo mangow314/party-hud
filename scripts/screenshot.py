@@ -31,7 +31,7 @@ from party_hud.render import (
     select_widths,
     side_labels,
 )
-from party_hud.sidebars import report_cols, select_cols
+from party_hud.sidebars import SIDEBAR_WIDTH, report_cols, select_cols
 from party_hud.ui import (
     banner_cells,
     portrait_cells,
@@ -340,8 +340,9 @@ def shot(
     flash=(),
     main_cols=62,
     sidebar=True,
+    cols=SIDEBAR_WIDTH,
 ):
-    """The sidebar, optionally with a pane of text on its right and a tmux status line below. Without the sidebar the pane fills the width."""
+    """The sidebar, cols wide, optionally with a pane of text on its right and a tmux status line below. Without the sidebar the pane fills the width."""
     if not sidebar:
         cv = Canvas(main_cols * CW, (height + (1 if status else 0)) * CH)
         cv.paint(main, 0, 0)
@@ -350,15 +351,15 @@ def shot(
             cv.paint(status, 0, height)
         return cv
     towns = collect(fixture)["towns"]
-    frame = render(towns, 33, sel, None, "sidebar", height, None, focus, squad, tick, True, None, flash)
-    cols = 34 + (1 + main_cols if main else 0)
-    cv = Canvas(cols * CW, (height + (1 if status else 0)) * CH)
+    frame = render(towns, cols - 1, sel, None, "sidebar", height, None, focus, squad, tick, True, None, flash)
+    total = cols + (1 + main_cols if main else 0)
+    cv = Canvas(total * CW, (height + (1 if status else 0)) * CH)
     cv.paint(frame, 0, 0)
     if main:
-        cv.rect(34 * CW + CW // 2 - 1, 0, 34 * CW + CW // 2 + 1, height * CH, (58, 66, 102))
-        cv.paint(main, 35, 0)
+        cv.rect(cols * CW + CW // 2 - 1, 0, cols * CW + CW // 2 + 1, height * CH, (58, 66, 102))
+        cv.paint(main, cols + 1, 0)
     if status:
-        cv.rect(0, height * CH, cols * CW, (height + 1) * CH, (36, 44, 74))
+        cv.rect(0, height * CH, total * CW, (height + 1) * CH, (36, 44, 74))
         cv.paint(status, 0, height)
     return cv
 
@@ -404,7 +405,7 @@ MARKS = [
 
 def card(fixture, sel):
     """One member card, enlarged, with numbered marks and a legend below."""
-    full = shot(fixture, sel)
+    full = shot(fixture, sel, cols=34)
     r0, r1 = CARD_ROWS
     k = 1.5
     crop_w, crop_h = int(33 * CW * k), int((r1 - r0) * CH * k)

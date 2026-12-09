@@ -227,14 +227,14 @@ def test_new_window_gets_a_sidebar(srv):
     assert srv.sidebars() == srv.windows()
 
 
-def test_sidebar_width_is_default_34(srv):
-    assert set(srv.sidebar_widths("-a")) == {"34"}
+def test_sidebar_width_is_default_24(srv):
+    assert set(srv.sidebar_widths("-a")) == {"24"}
 
 
-def test_window_resize_returns_width_to_34(srv):
+def test_window_resize_returns_width_to_24(srv):
     srv.t("resize-window", "-t", "a:1", "-x", "150")
     time.sleep(4)
-    assert srv.sidebar_widths("-t a:1") == ["34"]
+    assert srv.sidebar_widths("-t a:1") == ["24"]
 
 
 def test_dragged_wider_stays_40(srv):
@@ -256,15 +256,15 @@ def test_later_windows_get_the_remembered_width(srv):
     assert srv.sidebar_widths("-t b:1") == ["40"]
 
 
-def test_dragged_below_minimum_bounces_to_30(srv):
-    srv.t("resize-pane", "-t", srv.side0, "-x", "25")
+def test_dragged_below_minimum_bounces_to_20(srv):
+    srv.t("resize-pane", "-t", srv.side0, "-x", "15")
     srv.t("run-shell", f"{PY} --remember-width")
     time.sleep(2)
-    assert srv.t("display", "-p", "-t", srv.side0, "#{pane_width}") == "30"
+    assert srv.t("display", "-p", "-t", srv.side0, "#{pane_width}") == "20"
 
 
-def test_dragged_below_minimum_remembers_30(srv):
-    assert srv.t("show", "-gqv", "@party_sidebar_width") == "30"
+def test_dragged_below_minimum_remembers_20(srv):
+    assert srv.t("show", "-gqv", "@party_sidebar_width") == "20"
 
 
 def test_bell_flags_hidden_window_with_waiting_member(srv):
