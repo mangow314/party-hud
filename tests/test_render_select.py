@@ -208,13 +208,13 @@ def test_select_cursor_member_is_the_selected_card():
     cur = srows_of(180, 40, "%4")
     assert sum("❯" in r for r in cur) == 1
     assert sum("╔" in r for r in cur) == 1
-    assert sum("╭" in r for r in cur) >= 2
+    assert sum("╭" in r for r in cur) == 1
     assert "❯" not in "".join(srows_of(180, 40, "%12"))
 
 
 @pytest.fixture
 def lines():
-    return [strip(r) for r in srows_of(180, 40, "%2")]
+    return [strip(r) for r in srows_of(77, 40, "%2")]
 
 
 def test_select_lead_card_is_five_rows(lines):
@@ -433,22 +433,66 @@ def test_select_list_taller_than_the_pane_scrolls_by_whole_cards():
     for k in range(13):
         for art_ in (False, True):
             for h in (20, 14, 9):
-                out = [strip(r) for r in srows_of(100, h, many[k][1]["pane"], srep, art_, many, sst)]
+                out = [strip(r) for r in srows_of(77, h, many[k][1]["pane"], srep, art_, many, sst)]
                 nm = many[k][1]["name"]
                 i = next((i for i, l in enumerate(out) if nm in l), None)
                 if i is None:
                     vis = False
                 elif not many[k][2] and k != 12:
                     vis = vis and ("╔" in out[i - 1] or "╭" in out[i - 1]) and ("╚" in out[i + 3] or "╰" in out[i + 3])
-        out = [strip(r)[:36] for r in srows_of(100, 20, many[k][1]["pane"], srep, False, many, sst)]
+        out = [strip(r)[:36] for r in srows_of(77, 20, many[k][1]["pane"], srep, False, many, sst)]
         vis = vis and sum("╭" in l or "╔" in l for l in out) == sum("╰" in l or "╚" in l for l in out)
     assert vis
+
+
+def lead_items(rows):
+    return {
+        k: next(i for i, r in enumerate(rows) if f" {k} " in r) for k in ("idle1", "work1", "done1", "wait1", "far")
+    }
+
+
+def test_select_with_the_preview_only_waiting_and_done_leads_are_cards():
+    _, _, _, _, cards = render.select_view(srs, "%1", *render.select_widths(120), 40)
+    big = {a["name"] for (_, a, _), c in zip(srs, cards) if c is not None}
+    assert big == {"done1", "wait1"}
+    assert {
+        a["name"] for a in ui.select_cards(srs, render.select_view(srs, "%1", *render.select_widths(120), 40))
+    } == big
+
+
+def test_select_without_the_preview_every_lead_is_a_card():
+    _, _, _, _, cards = render.select_view(srs, "%1", *render.select_widths(76), 40)
+    assert [c is not None for c in cards] == [not crew for _, _, crew in srs]
+    assert "  preview" in "".join(strip(r) for r in srows_of(78, 40, "%4"))
+    wide, narrow = [strip(r)[:36] for r in srows_of(78, 40, "%4")], [strip(r) for r in srows_of(77, 40, "%4")]
+    assert wide[lead_items(wide)["idle1"] - 1].strip() == ""
+    assert narrow[lead_items(narrow)["idle1"] - 1][3] in "╭╔"
+
+
+def test_select_one_row_leads_keep_a_blank_row_after_a_card_and_their_crew_under_them():
+    rows = [strip(r)[:36] for r in srows_of(180, 40, "%4")]
+    at = lead_items(rows)
+    assert rows[at["work1"]].startswith(" 1 ") and render.CREW_MARK in rows[at["work1"] + 1]
+    assert rows[at["far"] - 1].strip() == "" and rows[at["far"] - 2][3] == "╚"
+    assert render.CREW_MARK in rows[at["far"] + 1]
+    assert rows[at["wait1"] - 2].strip() == ""
+
+
+def test_select_a_member_with_a_role_comes_first_as_a_card_with_key_1():
+    tw = [dict(t, agents=[dict(a, role="總監") if a["pane"] == "%5" else a for a in t["agents"]]) for t in sst]
+    ro = render.select_roster(tw)
+    assert [a["pane"] for _, a, _ in ro][:3] == ["%5", "%2", "%12"]
+    rows = [strip(r) for r in render.render_select(ro, tw, "%1", 180, 40, srep, 4000.0, None, False)]
+    top = next(i for i, r in enumerate(rows) if "總監" in r)
+    assert rows[top - 1].startswith(" 1 ╭") and rows[top].startswith("   │")
+    assert "sleep1" in rows[top]
+    assert render.select_view(ro, "%1", *render.select_widths(180), 40)[4][0] is not None
 
 
 def test_select_with_less_room_than_one_card_every_item_is_one_row():
     assert any("far" in strip(r) for r in srows_of(100, 6, "%9"))
     assert not any("╭" in r or "╔" in r for r in srows_of(100, 6, "%9"))
-    assert any("╔" in r for r in srows_of(100, 9, "%9"))
+    assert any("╔" in r for r in srows_of(77, 9, "%9"))
 
 
 def test_select_empty_roster_shows_no_party_members():
@@ -837,9 +881,9 @@ def test_select_screen_builds_each_card_once_a_frame(monkeypatch):
         (36, 40, False),
     ]:
         for cur_ in ("%1", "%4", "%6", "%9", "%12"):
-            lw_, _ = render.select_widths(w_ - 1)
+            lw_, rw_ = render.select_widths(w_ - 1)
             ncard[0] = 0
-            view_ = render.select_view(srs, cur_, lw_, render.select_layout(h_, 1)[3], art_)
+            view_ = render.select_view(srs, cur_, lw_, rw_, render.select_layout(h_, 1)[3], art_)
             shown_ = ui.select_cards(srs, view_)
             rows_ = render.render_select(srs, sst, cur_, w_ - 1, h_, srep, 4000.0, None, art_, (), view_)
             frame_calls = ncard[0]
@@ -849,7 +893,7 @@ def test_select_screen_builds_each_card_once_a_frame(monkeypatch):
             once_ok = (
                 once_ok
                 and frame_calls == built
-                and built == (0 if view_[0] else sum(not c for _, _, c in srs))
+                and built == (0 if view_[0] else 2 if rw_ else 6)
                 and rows_ == again
                 and all(a_["name"] in text_ for a_ in shown_)
                 and len(shown_) <= built

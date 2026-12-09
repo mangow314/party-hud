@@ -48,12 +48,13 @@ def report_session(
     runtime=None,
     marker=b"\x1b[J",
     crashes=False,
+    cols=60,
 ):
-    """Run src on a pty rows x 60, send keys (each after draws[i] markers, one per screen), and return everything it wrote.
+    """Run src on a pty rows x cols, send keys (each after draws[i] markers, one per screen), and return everything it wrote.
     runtime: the child's XDG_RUNTIME_DIR (where seen.json goes); None keeps the test process's.
     crashes: the child is expected to fail; otherwise it must print EXITED and exit 0."""
     m, sl = pty.openpty()
-    fcntl.ioctl(sl, _tm.TIOCSWINSZ, struct.pack("HHHH", rows, 60, 0, 0))
+    fcntl.ioctl(sl, _tm.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
     env = dict(os.environ, TMUX_PANE="%99", **({"XDG_RUNTIME_DIR": str(runtime)} if runtime else {}))
     p = subprocess.Popen(
         [sys.executable, "-c", src % (ROOT, FIXTURE, lines)], stdin=sl, stdout=sl, stderr=sl, env=env, close_fds=True
@@ -275,6 +276,15 @@ def test_select_screen_only_looking_records_nothing_and_restores_the_terminal(se
     assert sel_q.count("\x1b[?1049h") == 1
     assert sel_q.count("\x1b[?1049l") == 1
     assert sel_q.rindex("\x1b[?1003l") > sel_q.index("\x1b[?1003h")
+
+
+def test_select_screen_with_the_preview_draws_a_working_lead_as_one_row():
+    wide = strip(report_session([b"q"], rows=40, src=select_child, cols=120))
+    narrow = strip(report_session([b"q"], rows=40, src=select_child))
+    one_row = re.compile(f"[{render.SPINNER}] Frontend")
+    assert "EXITED" in wide and "Traceback" not in wide
+    assert one_row.search(wide)
+    assert not one_row.search(narrow) and "Frontend" in narrow
 
 
 def test_select_screen_enter_opens_the_report_and_q_ends_the_program():
