@@ -454,7 +454,7 @@ def run_select(sel=None, fixture=None, images=None):
             spins = any(m["status"] == "working" or (m["hp"] is not None and m["hp"] <= 10) for _, m, _ in roster)
             tick, anchors, spin = select_phase(now, spins, timed, spin)
             set_tick(tick)
-            view = select_view(roster, sel, lw, body_h, art is not None)
+            view = select_view(roster, sel, lw, preview, body_h, art is not None)
             plan += select_image_plan(select_cards(roster, view), art)
             dirs = [r["dir"] for r in history[0]] if history else []
             if hist_at not in dirs:

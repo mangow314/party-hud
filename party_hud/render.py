@@ -884,6 +884,7 @@ SELECT_CARD = 33
 SELECT_KEYS = 3
 SELECT_LIST = SELECT_KEYS + SELECT_CARD
 SELECT_CARD_ROWS = 5
+SELECT_CARD_STATUS = ("waiting", "done")
 SELECT_PREVIEW_MIN = 40
 SELECT_ASK_ROWS = 3
 CREW_MARK = "└"
@@ -894,14 +895,14 @@ def pad_to(row, width):
 
 
 def select_roster(towns):
-    """[(squad name, member, is_crew)]: leads by SELECT_ORDER, each followed by its waiting crew. A lead with waiting crew ranks as waiting."""
+    """[(squad name, member, is_crew)]: leads with a role first, then by SELECT_ORDER, each followed by its waiting crew. A lead with waiting crew ranks as waiting."""
     members = [(t["name"], a) for t in towns for a in t["agents"]]
     leads = {a["pane"] for _, a in members if not a.get("lead")}
     crew = {}
     for squad, a in members:
         if a.get("lead") in leads and a["status"] == "waiting":
             crew.setdefault(a["lead"], []).append((squad, a))
-    rank = lambda m: 0 if m[1]["pane"] in crew else SELECT_ORDER.index(m[1]["status"])
+    rank = lambda m: (not m[1].get("role"), 0 if m[1]["pane"] in crew else SELECT_ORDER.index(m[1]["status"]))
     out = []
     for squad, a in sorted((m for m in members if not m[1].get("lead")), key=rank):
         out.append((squad, a, False))
@@ -982,16 +983,18 @@ def select_widths(width):
     return min(width, SELECT_LIST), 0
 
 
-def select_view(roster, sel, lw, body_h, art=False):
+def select_view(roster, sel, lw, rw, body_h, art=False):
     """(compact, spans, top, shown, cards) of the list: spans[i] = (start, end) row of roster[i]; rows from top on are on
     screen (whole items, the cursor's included), shown = their indexes; cards[i] = roster[i]'s card rows, None for a
-    one-row item (every item when compact)."""
+    one-row item: crew, a lead without a role that is not waiting or done when the preview (rw > 0) is beside the list,
+    every item when compact."""
     compact = lw < SELECT_LIST or body_h < SELECT_CARD_ROWS
     spans, cards, n = [], [], 0
     for _, a, is_crew in roster:
-        rows = None if compact or is_crew else card(a, SELECT_CARD, a["pane"] == sel, art)
+        big = not compact and not is_crew and (not rw or a.get("role") or a["status"] in SELECT_CARD_STATUS)
+        rows = card(a, SELECT_CARD, a["pane"] == sel, art) if big else None
+        n += n > 0 and not is_crew and (rows is not None or cards[-1] is not None)
         cards.append(rows)
-        n += rows is not None and n > 0
         spans.append((n, n + (len(rows) if rows is not None else 1)))
         n = spans[-1][1]
     at = next((i for i, (_, a, _) in enumerate(roster) if a["pane"] == sel), 0)
@@ -1002,8 +1005,8 @@ def select_view(roster, sel, lw, body_h, art=False):
 
 def select_cards(roster, view):
     """Members whose card is on screen, for the select_view of the same frame."""
-    compact, _, _, shown, _ = view
-    return [] if compact else [roster[i][1] for i in shown if not roster[i][2]]
+    _, _, _, shown, cards = view
+    return [roster[i][1] for i in shown if cards[i] is not None]
 
 
 def select_key_cell(n, cursor):
@@ -1130,7 +1133,7 @@ def render_select(
     )
     show_hint, show_sum, show_title, body_h = select_layout(height, len(head))
     lw, rw = select_widths(width)
-    _, spans, top, shown, cards = view or select_view(roster, sel, lw, body_h, art)
+    _, spans, top, shown, cards = view or select_view(roster, sel, lw, rw, body_h, art)
     whole = [" " * lw] * (spans[-1][1] if spans else 0)
     for i in shown:
         _, a, is_crew = roster[i]
