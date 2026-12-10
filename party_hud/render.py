@@ -3,7 +3,6 @@
 import re
 
 from .art import (
-    ART_MIN_WIDTH,
     CREST_CELLS,
     LABEL_COLS,
     PORTRAIT_CELLS,
@@ -97,13 +96,14 @@ def hp_cols(a):
     return hp_col, hp_col if hp is not None and hp < 50 else "fg"
 
 
-def stat_rows(a, width):
+def stat_rows(a, width, short=False):
+    """HP and SP rows of width cells. short: METER_MIN-cell meters without the max (55m, not 55/60m)."""
     hp, left, top, pts = a["hp"], a.get("hp_left"), a.get("hp_max"), sp_points(a)
     hp_col, num_col = hp_cols(a)
     cur = fmt_tokens(left) if left is not None else f"{hp}%" if hp is not None else "--"
-    tail = f"/{fmt_tokens(top)}" if left is not None and top else ""
+    tail = f"/{fmt_tokens(top)}" if left is not None and top and not short else ""
     sp_col = sp_color(pts * 100 / SP_MAX) if pts is not None else "dim"
-    w = min(width, STAT_W, max(METER_MIN, width - cw(model_badge(a, width)) - 1))
+    w = METER_MIN if short else min(width, STAT_W, max(METER_MIN, width - cw(model_badge(a, width)) - 1))
     w = min(width, max(w, len(HP_ICON + "HP") + len(cur) + len(tail) + 1))
     rw = max(0, width - w - 1)
 
@@ -131,39 +131,10 @@ def stat_rows(a, width):
     )
     if pts is None:
         return [hp_row]
-    sp_row = meter_row(SP_ICON + "SP", "sp", str(pts), "fg", f"/{SP_MAX}m", pts * 100 / SP_MAX, sp_col, w)
-    return [hp_row, sp_row + right(f"{SUMMON_ICON}{n}" if n else "", "violet", a.get("sp_delta"))]
-
-
-COMPACT_STATS_MIN = 14
-
-
-def change_or(value, color, delta, unit, room):
-    """(text, color) of a meter's number: a recent change (+40%, -12m) in green or red while it fits room, else value."""
-    tag = f"{delta:+d}{unit}" if delta else ""
-    if tag and len(tag) <= room:
-        return tag, "green" if delta > 0 else "red"
-    return value, color
-
-
-def compact_stats(a, width):
-    """HP in percent and SP in minutes on one row of width cells, each over its own bar; HP alone below COMPACT_STATS_MIN.
-    A recent change shows in place of the number."""
-    hp, pts = a["hp"], sp_points(a)
-    hp_col, num_col = hp_cols(a)
-    label = len(HP_ICON + "HP")
-    hpv = f"{hp}%" if hp is not None else "--"
-    if pts is None or width < COMPACT_STATS_MIN:
-        cur, col = change_or(hpv, num_col, a.get("hp_delta"), "%", width - label)
-        return meter_row(HP_ICON + "HP", "hp", cur, col, "", hp, hp_col, width)
-    sw = (width - 1) // 2
-    cur, col = change_or(hpv, num_col, a.get("hp_delta"), "%", width - 1 - sw - label)
-    spv, spc = change_or(f"{pts}m", "fg", a.get("sp_delta"), "m", sw - label)
-    return (
-        meter_row(HP_ICON + "HP", "hp", cur, col, "", hp, hp_col, width - 1 - sw)
-        + " "
-        + meter_row(SP_ICON + "SP", "sp", spv, spc, "", pts * 100 / SP_MAX, sp_color(pts * 100 / SP_MAX), sw)
+    sp_row = meter_row(
+        SP_ICON + "SP", "sp", str(pts), "fg", "m" if short else f"/{SP_MAX}m", pts * 100 / SP_MAX, sp_col, w
     )
+    return [hp_row, sp_row + right(f"{SUMMON_ICON}{n}" if n else "", "violet", a.get("sp_delta"))]
 
 
 def fmt_left(sec):
@@ -207,12 +178,14 @@ def squad_summary(agents, room):
     return " ".join(s for s, _ in segs) + (RESET if segs else ""), sum(w for _, w in segs) + max(0, len(segs) - 1)
 
 
-SQUAD_NAME_KEEP = 6
+SQUAD_NAME_KEEP = 10
 
 
-def squad_line(i, t, width, lit, cursor=False, home=False, pulse=False):
+def squad_line(i, t, width, lit, cursor=False, home=False, pulse=False, keep=False):
+    """keep: the counts give way to the first SQUAD_NAME_KEEP cells of the name."""
     pin_w = 2 if home else 0
-    dots, right_w = squad_summary(t["agents"], width - 6 - min(cw(t["name"]), SQUAD_NAME_KEEP) - pin_w)
+    room = width - 6 - min(cw(t["name"]), SQUAD_NAME_KEEP) - pin_w if keep else width
+    dots, right_w = squad_summary(t["agents"], room)
     if not t["agents"]:
         dots, right_w = fg("dim") + "(empty)", cw("(empty)")
     name = clip(t["name"], width - 5 - right_w - 1 - pin_w)
@@ -255,22 +228,6 @@ def role_tag(role):
 
 def role_cells(role):
     return cw(role) + 1 if role else 0
-
-
-def compact_rows(a, width, sel=True, icon=True):
-    """The two rows of a narrow card, width cells each: class icon (icon False: none, a portrait shows the class), role,
-    name and status icon; then compact_stats."""
-    lead = f" {fg('blue')}{class_icon(a)}{RESET} " if icon else " "
-    mark = status_label(a)[0] if a.get("reason") == "limited" else status_icon(a["status"])
-    role, name = role_and_name(a, width - 3 - cw(mark) - (2 if icon else 0))
-    pad = width - 2 - (2 if icon else 0) - cw(mark) - role_cells(role) - cw(name)
-    return [
-        (
-            f"{lead}{role_tag(role)}{fg('fg', True) if sel else fg('dim')}{name}{RESET}"
-            f"{' ' * pad}{fg(STATUS_TAG[a['status']][2])}{mark}{RESET} "
-        ),
-        f" {compact_stats(a, width - 2)} ",
-    ]
 
 
 def status_rows(a, width, sel=True):
@@ -423,7 +380,7 @@ def hint_line(mode, width):
             break
         out += f"{fg('gold', True)}{key}{RESET} {fg('dim')}{text}{RESET} "
         used += w
-    return out
+    return out.removesuffix(" ")
 
 
 def peek_rows(lines, width, height):
@@ -1161,10 +1118,10 @@ def render_select(
     return out
 
 
-def squad_rows_art(t, pid, width, lit, cursor=False, home=False, pulse=False):
+def squad_rows_art(t, pid, width, lit, cursor=False, home=False, pulse=False, keep=False):
     tw = width - 2 - CREST_CELLS[0]
     agents = t["agents"]
-    dots, dots_w = squad_summary(agents, tw - 1 - min(cw(t["name"]), SQUAD_NAME_KEEP))
+    dots, dots_w = squad_summary(agents, tw - 1 - min(cw(t["name"]), SQUAD_NAME_KEEP) if keep else tw)
     name = clip(t["name"], tw - dots_w - 1)
     mark, name_col = squad_marks(t, lit, cursor)
     if pulse:
@@ -1189,28 +1146,33 @@ def squad_rows_art(t, pid, width, lit, cursor=False, home=False, pulse=False):
     ]
 
 
+def name_row(a, width, sel):
+    """Class icon, role, name and status label in width cells."""
+    label, lc = status_label(a)
+    role, name = role_and_name(a, width - 2 - cw(label) - 1)
+    return (
+        f"{fg('blue')}{class_icon(a)}{RESET} {role_tag(role)}{fg('gold', True) if sel else fg('dim')}{name}{RESET}"
+        f"{' ' * (width - 2 - role_cells(role) - cw(name) - cw(label))}{fg(lc)}{label}{RESET}"
+    )
+
+
 def art_rows(a, width, sel, compact=False):
     if compact:
-        cols = SMALL_PORTRAIT_CELLS[0]
-        text = compact_rows(a, width - cols - 1, sel, icon=False)
-        return [f" {image_row(small_portrait_id(a), r, cols)}{t}" for r, t in enumerate(text)]
+        cols, rows = SMALL_PORTRAIT_CELLS
+        tw = width - cols - 3
+        text = stat_rows(a, tw, short=True)
+        text += [" " * tw] * (rows - len(text))
+        pid = small_portrait_id(a)
+        return [f" {name_row(a, width - 2, sel)} "] + [f" {image_row(pid, r, cols)} {t} " for r, t in enumerate(text)]
     pid = portrait_id(a)
     tw = width - PORTRAIT_CELLS[0] - 3
-    label, lc = status_label(a)
-    role, name = role_and_name(a, tw - 2 - cw(label) - 1)
-    text = [
-        (
-            f"{fg('blue')}{class_icon(a)}{RESET} {role_tag(role)}{fg('gold', True) if sel else fg('dim')}{name}{RESET}"
-            f"{' ' * (tw - 2 - role_cells(role) - cw(name) - cw(label))}{fg(lc)}{label}{RESET}"
-        ),
-        *stat_rows(a, tw),
-    ]
+    text = [name_row(a, tw, sel), *stat_rows(a, tw)]
     text += [" " * tw] * (PORTRAIT_CELLS[1] - len(text))
     return [f" {image_row(pid, r, PORTRAIT_CELLS[0])} {t} " for r, t in enumerate(text)]
 
 
-COMPACT_BELOW = 28
-MIN_WIDTH = 19
+COMPACT_BELOW = 33
+MIN_WIDTH = 26
 
 
 def sidebar_portraits(agents, width):
@@ -1219,13 +1181,8 @@ def sidebar_portraits(agents, width):
 
 
 def pin_row(a, width, sel):
-    """One row for a member with a role at the top of the sidebar: status icon, role, name."""
-    role, name = role_and_name(a, width - 4)
-    row = (
-        f" {fg(STATUS_TAG[a['status']][2])}{status_icon(a['status'])}{RESET} {role_tag(role)}"
-        f"{fg('fg', True)}{name}{RESET}"
-    )
-    row = pad_to(row, width)
+    """One row for a member with a role at the top of a narrow sidebar, laid out as a card's name row."""
+    row = f" {name_row(a, width - 2, False)} "
     return highlight(row) if sel else row
 
 
@@ -1238,7 +1195,7 @@ def card(a, width, sel, art=False, lit=False):
     if art:
         rows = art_rows(a, width - 2, sel, compact)
     elif compact:
-        rows = compact_rows(a, width - 2, sel)
+        rows = [f" {name_row(a, width - 4, sel)} ", *(f" {r} " for r in stat_rows(a, width - 4))]
         title = f"{title} · {CLASS_NAMES[a['cls']]}"
     else:
         rows = status_rows(a, width - 2, sel)
@@ -1280,7 +1237,7 @@ def render(
     global _tick
     _tick = tick
     width = max(MIN_WIDTH, width)
-    art = art and (width >= ART_MIN_WIDTH or width < COMPACT_BELOW)
+    compact = width < COMPACT_BELOW
     inner = width - 2
     agents = [a for t in towns for a in t["agents"]]
     if selected is None:
@@ -1313,9 +1270,9 @@ def render(
         mine = t["name"] == here
         pulse = bool(flash) and any(a["pane"] in flash for a in t["agents"])
         lines = (
-            squad_rows_art(t, crests[t["name"]], w, i == view, cur, mine, pulse)
+            squad_rows_art(t, crests[t["name"]], w, i == view, cur, mine, pulse, compact)
             if art
-            else [squad_line(i, t, w, i == view, cur, mine, pulse)]
+            else [squad_line(i, t, w, i == view, cur, mine, pulse, compact)]
         )
         if i == view:
             center = len(units)
@@ -1343,7 +1300,7 @@ def render(
             if not grew:
                 return lo, hi
 
-    pinned = [a for a in agents if a.get("role")]
+    pinned = [a for a in agents if a.get("role")] if compact else []
     pins = [pin_row(a, width, a is sel and not on_squad) for a in pinned]
     squad_rows, targets = [], [None]
     if units:
@@ -1373,28 +1330,41 @@ def render(
     elif cards:
 
         def fit(room):
-            """Cards that fit in `room` rows, growing both ways from the selected one -> [lo, hi)."""
-            lo, hi, used = i, i + 1, len(cards[i])
+            """Indices of the cards that fit in `room` rows: the selected one, in a narrow sidebar the waiting ones, then
+            growing both ways from the selected one."""
+            shown, used = {i}, len(cards[i])
+            for k, a in enumerate(members):
+                if compact and a["status"] == "waiting" and k != i and used + len(cards[k]) <= room:
+                    shown.add(k)
+                    used += len(cards[k])
+            lo, hi = i, i + 1
             while True:
                 grew = False
                 for k in (hi, lo - 1):
-                    if 0 <= k < len(cards) and not lo <= k < hi and used + len(cards[k]) <= room:
-                        used += len(cards[k])
+                    if 0 <= k < len(cards) and not lo <= k < hi and (k in shown or used + len(cards[k]) <= room):
+                        if k not in shown:
+                            shown.add(k)
+                            used += len(cards[k])
                         lo, hi, grew = min(lo, k), max(hi, k + 1), True
                 if not grew:
-                    return lo, hi
+                    return sorted(shown)
 
-        lo, hi = fit(avail)
-        if lo > 0 or hi < len(cards):
-            lo, hi = fit(avail - 2)
-        if lo > 0:
-            low.append(more("▲", lo))
+        def arrows(shown):
+            return (shown[0] > 0) + (len(shown) < len(cards) - shown[0])
+
+        shown = fit(avail)
+        if arrows(shown) and compact:
+            shown = fit(avail - 1)
+        if arrows(shown) > (1 if compact else 0):
+            shown = fit(avail - 2)
+        if shown[0] > 0:
+            low.append(more("▲", shown[0]))
             low_targets.append(None)
-        for a, c in zip(members[lo:hi], cards[lo:hi]):
-            low += c
-            low_targets += [("agent", a["pane"])] * len(c)
-        if hi < len(cards):
-            low.append(more("▼", len(cards) - hi))
+        for k in shown:
+            low += cards[k]
+            low_targets += [("agent", members[k]["pane"])] * len(cards[k])
+        if len(shown) < len(cards) - shown[0]:
+            low.append(more("▼", len(cards) - shown[0] - len(shown)))
             low_targets.append(None)
     elif vt:
         low = box(vt["name"], [seg_row([("no agents", "dim"), ("⏎", "gold"), ("open session", "dim")], inner)], width)

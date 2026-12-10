@@ -227,14 +227,14 @@ def test_new_window_gets_a_sidebar(srv):
     assert srv.sidebars() == srv.windows()
 
 
-def test_sidebar_width_is_default_24(srv):
-    assert set(srv.sidebar_widths("-a")) == {"24"}
+def test_sidebar_width_is_default_27(srv):
+    assert set(srv.sidebar_widths("-a")) == {"27"}
 
 
-def test_window_resize_returns_width_to_24(srv):
+def test_window_resize_returns_width_to_27(srv):
     srv.t("resize-window", "-t", "a:1", "-x", "150")
     time.sleep(4)
-    assert srv.sidebar_widths("-t a:1") == ["24"]
+    assert srv.sidebar_widths("-t a:1") == ["27"]
 
 
 def test_dragged_wider_stays_40(srv):

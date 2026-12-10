@@ -49,7 +49,6 @@ LABEL_COLS = {"took": 8, "waited": 10, "asked": 9, "files": 9, "work": 8, "where
 SPLIT_MIN_WIDTH, SPLIT_SIDE_COLS, SPLIT_GAP, SPLIT_PORTRAIT_COLS = 100, 30, 2, 24
 SPLIT_BIG_PORTRAIT_COLS = 14
 PORTRAIT_PX = (192, 216)
-ART_MIN_WIDTH = 30
 
 
 def load_art():

@@ -27,8 +27,8 @@ from .collect import (
 )
 from .common import CONTROL, CURSOR, PARTY_DIR, ROOT, cw, tmux, tmux_run
 
-SIDEBAR_WIDTH = 24
-SIDEBAR_MIN = 20
+SIDEBAR_WIDTH = 27
+SIDEBAR_MIN = 27
 
 
 EXE = shlex.join(
