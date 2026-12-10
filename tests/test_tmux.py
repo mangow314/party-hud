@@ -256,15 +256,15 @@ def test_later_windows_get_the_remembered_width(srv):
     assert srv.sidebar_widths("-t b:1") == ["40"]
 
 
-def test_dragged_below_minimum_bounces_to_20(srv):
+def test_dragged_below_minimum_bounces_to_27(srv):
     srv.t("resize-pane", "-t", srv.side0, "-x", "15")
     srv.t("run-shell", f"{PY} --remember-width")
     time.sleep(2)
-    assert srv.t("display", "-p", "-t", srv.side0, "#{pane_width}") == "20"
+    assert srv.t("display", "-p", "-t", srv.side0, "#{pane_width}") == "27"
 
 
-def test_dragged_below_minimum_remembers_20(srv):
-    assert srv.t("show", "-gqv", "@party_sidebar_width") == "20"
+def test_dragged_below_minimum_remembers_27(srv):
+    assert srv.t("show", "-gqv", "@party_sidebar_width") == "27"
 
 
 def test_bell_flags_hidden_window_with_waiting_member(srv):
