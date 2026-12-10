@@ -5,6 +5,7 @@ import re
 from .art import (
     CREST_CELLS,
     LABEL_COLS,
+    MINI_PORTRAIT_CELLS,
     PORTRAIT_CELLS,
     SMALL_PORTRAIT_CELLS,
     SPLIT_GAP,
@@ -16,6 +17,7 @@ from .art import (
     crest_ids,
     image_row,
     label_id,
+    mini_portrait_id,
     portrait_id,
     small_portrait_id,
 )
@@ -966,6 +968,12 @@ def select_cards(roster, view):
     return [roster[i][1] for i in shown if cards[i] is not None]
 
 
+def select_row_members(roster, view):
+    """Leads drawn as one-row items on screen, for the select_view of the same frame."""
+    _, _, _, shown, cards = view
+    return [roster[i][1] for i in shown if cards[i] is None and not roster[i][2]]
+
+
 def select_key_cell(n, cursor):
     """The SELECT_KEYS-wide cell with the key of the n-th item (1-9; blank after the ninth)."""
     if n > 9:
@@ -977,8 +985,9 @@ SELECT_WAIT_TEXT = "waiting for you"
 SELECT_WAIT_NAME = 4
 
 
-def select_row(n, a, is_crew, sel, width):
-    """One-row item, exactly width cells: key, status icon, crew connector, name."""
+def select_row(n, a, is_crew, sel, width, art=False):
+    """One-row item, exactly width cells. Crew: key, status icon, connector, name. Lead: key, with art a 2 x 1 portrait,
+    then class icon, role, name and the status label on the right."""
     key = select_key_cell(n, a["pane"] == sel)
     icon = status_icon(a["status"])
     indent = f"  {CREW_MARK} " if is_crew else ""
@@ -995,10 +1004,17 @@ def select_row(n, a, is_crew, sel, width):
         gap = width - SELECT_KEYS - cw(body) - len(SELECT_WAIT_TEXT) - 1
         row = key + fg(STATUS_TAG[a["status"]][2], True) + body + (" " * gap + SELECT_WAIT_TEXT if tail else "") + RESET
     else:
-        role, name = role_and_name(a, max(0, room))
+        art = art and width >= SELECT_KEYS + MINI_PORTRAIT_CELLS[0] + 3 + SELECT_WAIT_NAME
+        face = f"{image_row(mini_portrait_id(a), 0, MINI_PORTRAIT_CELLS[0])} " if art else ""
+        label, lc = status_label(a)
+        text = width - SELECT_KEYS - (MINI_PORTRAIT_CELLS[0] + 1 if art else 0) - 1
+        if text - 3 - cw(label) < SELECT_WAIT_NAME:
+            label = ""
+        role, name = role_and_name(a, max(0, text - 2 - (cw(label) + 1 if label else 0)))
+        pad = text - 2 - role_cells(role) - cw(name) - cw(label)
         row = (
-            f"{key}{fg(STATUS_TAG[a['status']][2])}{icon}{RESET} {fg('dim')}{indent}{RESET}{role_tag(role)}"
-            f"{fg('fg')}{name}{RESET}"
+            f"{key}{face}{fg('blue')}{class_icon(a)}{RESET} {role_tag(role)}{fg('fg')}{name}{RESET}"
+            f"{' ' * pad}{fg(lc)}{label}{RESET}"
         )
     row = pad_to(row, width)
     return highlight(row) if a["pane"] == sel else row
@@ -1096,7 +1112,7 @@ def render_select(
         _, a, is_crew = roster[i]
         s, e = spans[i]
         whole[s:e] = (
-            [select_row(i + 1, a, is_crew, sel, lw)]
+            [select_row(i + 1, a, is_crew, sel, lw, art)]
             if cards[i] is None
             else select_card(i + 1, cards[i], a["pane"] == sel)
         )

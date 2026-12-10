@@ -27,6 +27,7 @@ from party_hud.render import (
     select_cards,
     select_layout,
     select_roster,
+    select_row_members,
     select_view,
     select_widths,
     side_labels,
@@ -485,7 +486,7 @@ def select_page(fixture, data, entry, sel):
     layout = select_layout(REPORT_ROWS, banner[1])
     plan = select_title_plan(art, banner, layout[2])
     view = select_view(roster, sel, *select_widths(width), layout[3], True)
-    plan += select_image_plan(select_cards(roster, view), art)
+    plan += select_image_plan(select_cards(roster, view), art, select_row_members(roster, view))
     rows = render_select(roster, towns, sel, width, REPORT_ROWS, entry["report"], now, title, True, (), view)
     cv = Canvas(cols * CW, REPORT_ROWS * CH, {img: (c, r) for img, c, r in plan})
     cv.paint("\n".join(rows), 0, 0)

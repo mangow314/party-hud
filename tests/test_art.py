@@ -34,7 +34,7 @@ def test_no_images_in_art_dir_gives_the_text_version(tmp_path, monkeypatch):
 
 @pytest.fixture
 def art_dir(tmp_path, monkeypatch):
-    """All 56 image files under a temp ART_DIR, each a few bytes that say which it is."""
+    """All 64 image files under a temp ART_DIR, each a few bytes that say which it is."""
     folder = tmp_path / "art"
     folder.mkdir()
     monkeypatch.setattr(art, "ART_DIR", str(folder))
@@ -62,10 +62,12 @@ def art_dir(tmp_path, monkeypatch):
         (folder / (prefix + n + ".png")).write_bytes(b"PNG" + bytes([i]))
     for j, n in enumerate(["select"] + [f"select-{k}x1" for k in range(5, 9)]):
         (folder / ("banner-" + n + ".png")).write_bytes(b"PNG" + bytes([51 + j]))
+    for k, n in enumerate(art.PORTRAIT_FILES):
+        (folder / ("portrait-mini-" + n + ".png")).write_bytes(b"PNG" + bytes([56 + k]))
     return folder
 
 
-def test_all_56_images_present(art_dir):
+def test_all_64_images_present(art_dir):
     imgs = art.load_art()
 
     def rd(k):
@@ -73,8 +75,9 @@ def test_all_56_images_present(art_dir):
             return (f.read(), *imgs[k][1:])
 
     assert imgs
-    assert len(imgs) == 64
+    assert len(imgs) == 72
     assert rd(art.SMALL_PORTRAIT_ID + 3) == (b"PNG\x03", 4, 2)
+    assert rd(art.MINI_PORTRAIT_ID + 3) == (b"PNG" + bytes([59]), 2, 1)
     assert rd(art.PORTRAIT_ID + 3) == (b"PNG\x03", 6, 3)
     assert rd(art.select_banner_id(7)) == (b"PNG" + bytes([51 + 3]),)
     assert rd(art.label_id("running")) == (b"PNG" + bytes([50]),)
@@ -255,9 +258,24 @@ def test_the_8_big_portraits_are_384x432_rgba_so_the_corners_and_glow_stay_trans
 
 
 def test_the_8_small_portraits_are_192x216_rgba_so_the_corners_stay_transparent():
-    names = [n for n in os.listdir(REPO_ART) if n.startswith("portrait-") and "-big-" not in n and n.endswith(".png")]
+    names = [
+        n
+        for n in os.listdir(REPO_ART)
+        if n.startswith("portrait-") and "-big-" not in n and "-mini-" not in n and n.endswith(".png")
+    ]
     assert len(names) == 8
     assert {png_head(n) for n in names} == {(192, 216, RGBA8)}
+
+
+def test_each_class_has_its_own_mini_portrait_id():
+    assert [art.mini_portrait_id({"cls": k}) for k in range(8)] == [art.MINI_PORTRAIT_ID + k for k in range(8)]
+
+
+def test_the_8_mini_portraits_are_48x54_rgba_and_small():
+    names = [n for n in os.listdir(REPO_ART) if n.startswith("portrait-mini-") and n.endswith(".png")]
+    assert len(names) == 8
+    assert {png_head(n) for n in names} == {(48, 54, RGBA8)}
+    assert all(os.path.getsize(os.path.join(REPO_ART, n)) < 8000 for n in names)
 
 
 @pytest.mark.parametrize(

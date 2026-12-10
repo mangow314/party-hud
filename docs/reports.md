@@ -8,7 +8,7 @@ portrait below it; elsewhere the title is a text line. Then come how long it too
 then the report itself with its Markdown styled (tables become aligned columns, or one "name: value" group per row when too wide). On tmux 3.8+ the pane floats over the window; on older tmux it splits the
 current window in half.
 
-<img src="img/select.svg" width="780" alt="The Party Select screen of `prefix R`: a pixel-art Party Select banner on top; on the left the numbered list, the waiting and the done member as cards with portraits and the others as one row each, a waiting codex crew member as one indented row under auth-refactor; on the right the time and directory, the crew state, the ASKED text and a cut-off preview of the working member under the cursor; key hints on the last row">
+<img src="img/select.svg" width="780" alt="The Party Select screen of `prefix R`: a pixel-art Party Select banner on top; on the left the numbered list, the waiting and the done member as cards with portraits and the others as one row each with a small portrait, a waiting codex crew member as one indented row under auth-refactor; on the right the time and directory, the crew state, the ASKED text and a cut-off preview of the working member under the cursor; key hints on the last row">
 
 ## Layout
 
