@@ -365,7 +365,7 @@ class Scene:
                 cached = ((a["pane"], a["round"]), report, peek, time.monotonic())
             report = cached[1]
         view = ui.select_view(roster, sel, lw, preview, body_h, True)
-        plan += ui.select_image_plan(ui.select_cards(roster, view), self.art)
+        plan += ui.select_image_plan(ui.select_cards(roster, view), self.art, ui.select_row_members(roster, view))
         rows = ui.render_select(
             roster, towns, sel, width, ROWS, report, now, title, True, cached[2], view, history, None
         )

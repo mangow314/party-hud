@@ -60,7 +60,8 @@ before the others.
 `prefix R` opens the Party Select screen in a pane over the current window (a floating pane on tmux 3.8+, a split on
 older tmux). It lists the leads of all squads: first those whose pane has a role (`--role`, for example a director),
 then waiting, done, working, idle and sleeping. A lead with a role, a waiting lead and a done lead are the same card the
-sidebar draws; every other lead is one row, and the preview beside the list shows the one under the cursor. When the
+sidebar draws; every other lead is one row (with images a small portrait first, then its class icon and name, and
+its status on the right), and the preview beside the list shows the one under the cursor. When the
 pane is too narrow for the preview (under 79 columns), every lead is a card. A summoned member (crew) shows up only
 while it waits for input, as an indented row under its lead.
 
@@ -79,7 +80,7 @@ Move with `j`/`k` or the arrow keys, open a report with `1`–`9`, `Enter` or `l
 keys. To go to a member's pane, open its report and press `Enter` there. With a past round picked, `Enter` and `l` open
 that round instead; moving to another member drops the pick.
 
-<img src="docs/img/select.svg" width="780" alt="The Party Select screen of `prefix R`: a pixel-art Party Select banner on top; on the left the numbered list, the waiting and the done member as cards with portraits and the others as one row each, a waiting codex crew member as one indented row under auth-refactor; on the right the time and directory, the crew state, the ASKED text and a cut-off preview of the working member under the cursor; key hints on the last row">
+<img src="docs/img/select.svg" width="780" alt="The Party Select screen of `prefix R`: a pixel-art Party Select banner on top; on the left the numbered list, the waiting and the done member as cards with portraits and the others as one row each with a small portrait, a waiting codex crew member as one indented row under auth-refactor; on the right the time and directory, the crew state, the ASKED text and a cut-off preview of the working member under the cursor; key hints on the last row">
 
 The report page opens in the same pane. In a wide pane the left column shows how long it took, how long it has waited,
 what you asked, the files it edited and where it runs; the right side is the report with its Markdown formatted.

@@ -2,7 +2,7 @@
 
 ## Images in `art/`: CC0 1.0, AI-generated
 
-All 56 images (8 portraits, 8 big portraits, 8 squad crests, 4 report banners and 1 select-screen banner, each in five shapes, 7 heading labels) were generated locally with an open-weight image model,
+All 64 images (8 portraits, 8 big portraits, 8 mini portraits, 8 squad crests, 4 report banners and 1 select-screen banner, each in five shapes, 7 heading labels) were generated locally with an open-weight image model,
 then post-processed by the scripts in `scripts/art/`. They are dedicated to the public domain under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (full text: `art/LICENSE`).
 Use them for anything; no credit required.
@@ -19,10 +19,11 @@ plainly either way. This file is a record of how the images were made, not legal
 | 3. Crests | The model draws a black silhouette only; the shield, colors and shadow are drawn by code | `scripts/art/crest_compose.py` |
 | 4. Banners | The model draws one scene per banner (hill, camp, tavern map, scout ridge, guild hall notice board; 1280x320 each); code shrinks it to 320x80, reduces it to 48 colors, draws the title in gold pixel letters, and enlarges the result x3 (nearest) to 960x240 (`banner-<slug>.png`, 4:1). `banner-<slug>-<k>x1.png` (k = 5..8, 960 wide, 192/159/138/120 high) are the same scene with rows cut off at a per-scene offset and the title centered in the new height; the report page picks the shape closest to the right column. The party select screen uses its own set, `banner-select` (titled `Party Select`, guild hall notice board) with the same five shapes | `scripts/art/banner_compose.py` |
 | 5. Labels | Not model-generated: code draws the 7 small-heading labels of the report page's left column (`label-took`, `waited`, `asked`, `files`, `work`, `where`, `running`) from a hand-drawn 5x7 pixel font defined in the script, with a dark outline, a glow in the label's color, a pixel gem and a fading tab plate. One terminal row tall, 44 px high and 20 px per cell wide (8, 10, 9, 9, 8, 9, 11 cells), RGBA | `scripts/art/labels.py` |
+| 6. Mini portraits | Not model-generated: code shrinks each `portrait-<class>.png` to 48x54 (Lanczos, 256 colors, RGBA) as `portrait-mini-<class>.png`, the 2 x 1 cell portrait of a one-row lead on the party select screen. A separate small file keeps each send about 7.7 KB instead of 66 KB | `scripts/art/mini.py` |
 
-Steps 2 to 4 reproduce `art/` byte-for-byte from the raw images; step 5 needs no raw images. The raw images (21 PNGs) are kept
+Steps 2 to 4 reproduce `art/` byte-for-byte from the raw images; steps 5 and 6 need no raw images. The raw images (21 PNGs) are kept
 out of the repository so plugin installs stay small. Each GitHub release attaches them as
-`party-hud-raw-art.tar.gz`; extract it into `scripts/art/` to rerun steps 2 to 5 without ComfyUI, or regenerate
+`party-hud-raw-art.tar.gz`; extract it into `scripts/art/` to rerun steps 2 to 6 without ComfyUI, or regenerate
 them with step 1. Regenerating on different hardware or ComfyUI versions may give slightly different pictures.
 Prompts describe generic fantasy roles ("swordsman", "cleric", "lion head silhouette") and do not name
 any existing game, character or artist.

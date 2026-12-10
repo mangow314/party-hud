@@ -31,6 +31,7 @@ from .art import (
     kitty_delete,
     label_id,
     load_art,
+    mini_portrait_id,
     portrait_id,
     select_banner_id,
     send_image,
@@ -51,6 +52,7 @@ from .render import (
     select_cards,
     select_layout,
     select_roster,
+    select_row_members,
     select_view,
     select_widths,
     set_tick,
@@ -356,9 +358,14 @@ def select_wait(fetched, mono, tick_at, wall):
     return max(0.0, tick_in if mono + tick_in - fetched <= SNAP_MAX else fetched + 1 - mono)
 
 
-def select_image_plan(cards, art):
-    """(id, cols, rows) of the small portrait of each card on screen. Empty without art."""
-    return [(portrait_id(a), *art[portrait_id(a)][1:]) for a in cards] if art else []
+def select_image_plan(cards, art, rows=()):
+    """(id, cols, rows) of the portrait of each card and the 2 x 1 portrait of each one-row lead on screen. Empty without
+    art."""
+    if not art:
+        return []
+    return [(portrait_id(a), *art[portrait_id(a)][1:]) for a in cards] + [
+        (mini_portrait_id(a), *art[mini_portrait_id(a)][1:]) for a in rows
+    ]
 
 
 def select_title_plan(art, banner, show):
@@ -367,8 +374,8 @@ def select_title_plan(art, banner, show):
 
 
 def select_images_due(plan, sent):
-    """The images of plan not yet sent at these cells: sent maps id -> (cols, rows)."""
-    return [img for img in plan if sent.get(img[0]) != img[1:]]
+    """The images of plan not yet sent at these cells, each once: sent maps id -> (cols, rows)."""
+    return [img for img in dict.fromkeys(plan) if sent.get(img[0]) != img[1:]]
 
 
 def select_images_out(plan, art, sent, shared):
@@ -455,7 +462,7 @@ def run_select(sel=None, fixture=None, images=None):
             tick, anchors, spin = select_phase(now, spins, timed, spin)
             set_tick(tick)
             view = select_view(roster, sel, lw, preview, body_h, art is not None)
-            plan += select_image_plan(select_cards(roster, view), art)
+            plan += select_image_plan(select_cards(roster, view), art, select_row_members(roster, view))
             dirs = [r["dir"] for r in history[0]] if history else []
             if hist_at not in dirs:
                 hist_at = None

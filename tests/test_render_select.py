@@ -234,7 +234,10 @@ def test_select_waiting_crew_is_one_row_under_its_lead(lines):
 
 def test_select_right_column_has_no_portrait_name_class_or_hp():
     art_out = srows_of(180, 47, "%2", srep, True)
-    assert "".join(art_out).count(PH) == 18 * sum(1 for r in art_out if "╭" in strip(r) or "╔" in strip(r))
+    framed = [r for r in art_out if any(c in strip(r) for c in "╭╔│║╰╚")]
+    assert "".join(framed).count(PH) == 18 * sum(1 for r in framed if "╭" in strip(r) or "╔" in strip(r))
+    singles = [r for r in art_out if PH in r and r not in framed]
+    assert singles and all(r.count(PH) == 2 for r in singles)
     assert not any(
         w in strip(r)[40:] for r in srows_of(180, 47, "%2") for w in ("HP ", "SP ", "work1", "Thief", "Cleric")
     )
@@ -861,6 +864,7 @@ def test_select_images_due_skips_ids_sent_at_the_same_cells(sel_art):
     assert ui.select_images_due(plan_a, {i: (c, r) for i, c, r in plan_a}) == []
     assert ui.select_images_due(plan_a, {plan_a[0][0]: (7, 3)})[0] == plan_a[0]
     assert ui.select_images_due(plan_a, {}) == plan_a
+    assert ui.select_images_due(plan_a + plan_a, {}) == plan_a
 
 
 def test_select_screen_builds_each_card_once_a_frame(monkeypatch):
@@ -1076,3 +1080,51 @@ def test_select_crew_row_caps_the_role_at_role_max_cells():
     a = dict(sm("%20", "lead", "waiting", "%9"), role="a-role-longer-than-eight")
     row = strip(render.select_row(2, a, True, "%1", 40))
     assert "a-role-… lead" in row
+
+
+def lead_row(w, art_on=False, **kw):
+    return render.select_row(3, {**sm("%20", "lead-chores", "working"), **kw}, False, "%9", w, art_on)
+
+
+def test_select_lead_row_has_class_icon_name_and_the_status_on_the_right():
+    row = strip(lead_row(36))
+    assert row.startswith(f" 3 {common.class_icon(done)} lead-chores")
+    assert row.endswith(f"{render.status_icon('working')} busy ")
+    assert common.cw(row) == 36
+
+
+def test_select_lead_row_with_art_starts_with_the_2x1_portrait():
+    a = sm("%20", "lead-chores", "working")
+    row = lead_row(36, True)
+    assert row.startswith(render.select_key_cell(3, False) + art.image_row(art.mini_portrait_id(a), 0, 2) + " ")
+    assert strip(row).endswith("busy ")
+
+
+def test_select_lead_row_drops_the_portrait_then_the_status_when_narrow():
+    assert PH in lead_row(12, True) and PH not in lead_row(11, True)
+    assert "busy" in strip(lead_row(17)) and "busy" not in strip(lead_row(16))
+
+
+@pytest.mark.parametrize("art_on", [False, True])
+def test_select_lead_row_is_exactly_the_width(art_on):
+    for w in range(5, 60):
+        for kw in ({}, {"role": "總監", "name": "你好世界你好世界你好"}, {"status": "sleep"}):
+            row = strip(lead_row(w, art_on, **kw))
+            assert common.cw(row.replace(PH, "")) + row.count(PH) == w
+
+
+def test_select_row_members_are_the_one_row_leads_on_screen():
+    view = render.select_view(srs, "%1", *render.select_widths(120), 40)
+    rows = render.select_row_members(srs, view)
+    cards = ui.select_cards(srs, view)
+    assert rows
+    assert not {a["pane"] for a in rows} & {a["pane"] for a in cards}
+    assert all(not is_crew for _, a, is_crew in srs if a in rows)
+
+
+def test_select_images_plan_sends_the_mini_portrait_of_each_one_row_lead(tmp_path):
+    a = sst[1]["agents"][0]
+    path = tmp_path / "m.png"
+    path.write_bytes(b"x")
+    plan = ui.select_image_plan([], {art.mini_portrait_id(a): (str(path), 2, 1)}, [a])
+    assert plan == [(art.mini_portrait_id(a), 2, 1)]

@@ -278,10 +278,21 @@ def test_select_screen_only_looking_records_nothing_and_restores_the_terminal(se
     assert sel_q.rindex("\x1b[?1003l") > sel_q.index("\x1b[?1003h")
 
 
+def test_select_screen_sends_the_portraits_of_its_one_row_leads():
+    inject = """ui.art_supported = lambda *a: True
+ui.load_art = lambda: {}
+ui.select_banner = lambda *a: None
+ui.select_image_plan = lambda cards, art, rows=(): print("ROW_PORTRAITS", *[a["name"] for a in rows], flush=True) or []
+ui.run_menu()"""
+    out = strip(report_session([b"q"], rows=40, src=select_child.replace("ui.run_menu()", inject, 1), cols=120))
+    assert "Traceback" not in out
+    assert "ROW_PORTRAITS Frontend" in out
+
+
 def test_select_screen_with_the_preview_draws_a_working_lead_as_one_row():
     wide = strip(report_session([b"q"], rows=40, src=select_child, cols=120))
     narrow = strip(report_session([b"q"], rows=40, src=select_child))
-    one_row = re.compile(f"[{render.SPINNER}] Frontend")
+    one_row = re.compile(f"Frontend +[{render.SPINNER}] busy")
     assert "EXITED" in wide and "Traceback" not in wide
     assert one_row.search(wide)
     assert not one_row.search(narrow) and "Frontend" in narrow
@@ -361,7 +372,7 @@ ui.load_art = counting_load_art
 ui.portrait_id = lambda a: -1
 ui.fit_report_pane = lambda *a: None
 ui.select_banner = lambda *a: None
-ui.select_image_plan = lambda cards, art: [(11, 6, 3)]
+ui.select_image_plan = lambda cards, art, rows=(): [(11, 6, 3)]
 ui.report_image_plan = lambda *a: [(11, 6, 3), (7, 10, 5)]
 ui.report_parts = lambda a, sq, rep, peek, width, *r: ([], [("L" + str(n)).ljust(width) for n in range(80)])
 ui.run_menu()""".replace("PNGPATH", repr(REAL_PNG))
