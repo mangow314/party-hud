@@ -293,7 +293,7 @@ def test_select_screen_sends_every_mini_portrait_it_draws():
     inject = """ui.art_supported = lambda *a: True
 ui.cell_ratio = lambda: 0.5
 ui.run_menu()"""
-    out = report_session([b"q"], rows=40, src=select_child.replace("ui.run_menu()", inject, 1), cols=120)
+    out = report_session([b"q"], rows=40, src=select_child.replace("ui.run_menu()", inject, 1), cols=120, hold=2.0)
     assert "Traceback" not in out
     drawn = {
         (int(r) << 16) | (int(g) << 8) | int(b)
