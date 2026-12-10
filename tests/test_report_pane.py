@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from screen import strip
 
-from party_hud import collect, render, ui
+from party_hud import art, collect, render, ui
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIXTURE = os.path.join(ROOT, "tests", "fixtures", "sidebar.json")
@@ -287,6 +287,23 @@ ui.run_menu()"""
     out = strip(report_session([b"q"], rows=40, src=select_child.replace("ui.run_menu()", inject, 1), cols=120))
     assert "Traceback" not in out
     assert "ROW_PORTRAITS Frontend" in out
+
+
+def test_select_screen_sends_every_mini_portrait_it_draws():
+    inject = """ui.art_supported = lambda *a: True
+ui.cell_ratio = lambda: 0.5
+ui.run_menu()"""
+    out = report_session([b"q"], rows=40, src=select_child.replace("ui.run_menu()", inject, 1), cols=120)
+    assert "Traceback" not in out
+    drawn = {
+        (int(r) << 16) | (int(g) << 8) | int(b)
+        for r, g, b in re.findall(f"\x1b\\[38;2;(\\d+);(\\d+);(\\d+)m{chr(0x10EEEE)}", out)
+    }
+    sent = {int(i): (int(c), int(r)) for i, c, r in re.findall(r"a=T,U=1,f=100,i=(\d+),c=(\d+),r=(\d+)", out)}
+    minis = {i for i in drawn if art.MINI_PORTRAIT_ID <= i < art.MINI_PORTRAIT_ID + 8}
+    frontend = next(a for t in collect.collect(FIXTURE)["towns"] for a in t["agents"] if a["name"] == "Frontend")
+    assert art.mini_portrait_id(frontend) in minis
+    assert all(sent.get(i) == (2, 1) for i in minis)
 
 
 def test_select_screen_with_the_preview_draws_a_working_lead_as_one_row():
