@@ -294,7 +294,9 @@ def test_art_two_rows_per_squad(art_page):
 
 
 def test_squad_summary_counts_idle_members_between_done_and_asleep():
-    assert strip(render.squad_summary([{"status": s} for s in ("sleep", "idle", "idle", "done")])[0]) == "✓1 ·2 zzz 1"
+    assert (
+        strip(render.squad_summary([{"status": s} for s in ("sleep", "idle", "idle", "done")], 99)[0]) == "✓1 ·2 zzz 1"
+    )
 
 
 def test_viewed_squad_rows_are_warm_gold_and_own_squad_gets_the_pin(towns):
@@ -357,15 +359,6 @@ def test_narrow_sidebar_drops_the_badge_before_cutting_the_value():
     assert n13.endswith("890k")
     assert "/" not in n13
     assert common.cw(n13) == 11
-
-
-def test_narrow_art_card_truncates_the_name_and_keeps_the_hp_value():
-    long_a = dict(NAR2, name="party-hud-long-name", cls=0, kind="claude", status="working", sp=(600.0, 3600))
-    nc = [re.sub(SGR, "", ln) for ln in render.card(long_a, 28, True, True)]
-    assert all(width(ln) == 28 for ln in nc)
-    assert "890k/1.2M" in nc[2]
-    assert "…" in nc[1]
-    assert "party-hud-long-name" not in nc[1]
 
 
 def test_ui_text_is_all_english(towns, agents):
@@ -463,10 +456,6 @@ def test_crew_done_leaves_the_squad_dark():
     assert render.squad_alert([lead_idle, crew_done]) is None
     assert render.squad_alert([lead_idle, crew_done, crew_wait]) == "waiting"
     assert render.squad_alert([lead_idle, crew_done, solo_done]) == "done"
-
-
-def test_sidebar_too_narrow_falls_back_to_text(towns):
-    assert "\U0010eeee" not in render.render(towns, 29, "%1", art=True)
 
 
 @pytest.fixture
@@ -605,12 +594,12 @@ def test_member_at_the_usage_limit_says_limit_in_a_33_column_card(agents):
 
 @pytest.mark.parametrize("role", ["總監", "a-role-longer-than-eight", "監"])
 @pytest.mark.parametrize("name", ["lead", "a long name " * 4, "你好世界你好世界你好"])
-def test_role_shows_before_the_name_in_every_33_column_card(agents, role, name):
-    a = dict(agents[0], role=role, name=name)
-    for art_card in (False, True):
-        rows = [strip(ln) for ln in render.card(a, 33, False, art_card)]
-        assert all(width(ln) == 33 for ln in rows)
-        assert common.clip(role, render.ROLE_MAX) in rows[1]
+def test_role_shows_before_the_name_in_every_33_and_26_column_card(agents, role, name):
+    for a in (dict(agents[0], role=role, name=name), dict(agents[0], role=role, name=name, lead="%9")):
+        for cols, art_card in ((33, False), (33, True), (26, False), (26, True)):
+            rows = [strip(ln) for ln in render.card(a, cols, False, art_card)]
+            assert all(width(ln) == cols for ln in rows)
+            assert common.clip(role, render.ROLE_MAX)[:2] in rows[1]
     assert common.fg("amber", True) in "".join(render.card(a, 33, False))
 
 
@@ -622,3 +611,259 @@ def test_role_and_name_fit_the_room_and_drop_the_role_when_there_is_no_room():
     for room in range(3, 20):
         role, name = render.role_and_name(a, room)
         assert role and common.cw(role) + 1 + common.cw(name) <= room
+
+
+NARROW = 26
+
+
+def with_role(snap, pane, role="總監"):
+    return [
+        dict(t, agents=[dict(a, role=role) if a["pane"] == pane else a for a in t["agents"]]) for t in snap["towns"]
+    ]
+
+
+@pytest.mark.parametrize("art_on", [False, True], ids=["text", "art"])
+def test_narrow_sidebar_lines_are_exactly_the_width(towns, art_on):
+    rows = strip(render.render(towns, NARROW, "%1", hints="sidebar", height=30, art=art_on)).splitlines()
+    assert any(ln.startswith("╔") for ln in rows)
+    assert all(width(ln) == NARROW for ln in rows if ln.strip())
+
+
+def test_narrow_sidebar_hint_row_has_no_trailing_space_past_the_width():
+    row = strip(render.hint_line("sidebar", NARROW))
+    assert row.endswith("q hide")
+    assert width(row) == NARROW
+
+
+@pytest.mark.parametrize("art_on", [False, True], ids=["text", "art"])
+def test_narrow_card_keeps_5_rows_name_then_hp_then_sp(agents, art_on):
+    rows = [strip(ln) for ln in render.card(agents[1], NARROW, False, art_on)]
+    assert len(rows) == 5
+    assert all(width(ln) == NARROW for ln in rows)
+    assert "Frontend" in rows[1] and "busy" in rows[1]
+    assert "HP" in rows[2] and "176k" in rows[2] and "Opus" in rows[2]
+    assert "SP" in rows[3] and "42" in rows[3]
+
+
+def test_narrow_art_card_has_8_cell_meters_without_the_max(agents):
+    rows = [strip(ln) for ln in render.card(agents[1], NARROW, False, True)]
+    assert f"{render.HP_ICON}HP 176k   {render.MODEL_ICON} Opus │" in rows[2]
+    assert "/" not in rows[2] + rows[3]
+    assert f"{render.SP_ICON}SP  42m" in rows[3]
+
+
+def test_narrow_text_card_keeps_the_max_and_moves_the_class_name_to_the_title(agents):
+    rows = [strip(ln) for ln in render.card(agents[1], NARROW, False)]
+    assert "claude" in rows[0] and "Warrior" in rows[0]
+    assert "Warrior" not in rows[1]
+    assert "176k/200k" in rows[2] and "/60m" in rows[3]
+
+
+def test_cards_of_33_columns_and_up_keep_the_full_layout(agents):
+    assert "Warrior" in strip(render.card(agents[1], 33, False)[1])
+    assert "Warrior" not in strip(render.card(agents[1], 32, False)[1])
+    assert render.image_row(render.portrait_id(agents[1]), 0, 6) in render.card(agents[1], 33, False, True)[1]
+    assert "\U0010eeee" not in render.card(agents[1], 32, False, True)[1]
+
+
+@pytest.mark.parametrize("model", ["Opus 5.5", "Sonnet 5.5", "Haiku 5.5"])
+@pytest.mark.parametrize("top", [200_000, 1_000_000, 1_200_000])
+@pytest.mark.parametrize("art_on", [False, True], ids=["text", "art"])
+def test_narrow_cards_keep_the_model_for_leads_and_crew(agents, model, top, art_on):
+    word = model.split()[0]
+    for cols in range(NARROW, 33):
+        for a in (agents[1], dict(agents[1], lead="%9")):
+            a = dict(a, model=model, hp_left=top - 1000, hp_max=top)
+            rows = [strip(ln) for ln in render.card(a, cols, False, art_on)]
+            assert all(width(ln) == cols for ln in rows)
+            assert word in rows[2]
+
+
+def test_narrow_art_card_says_a_change_while_the_model_gives_way(agents):
+    row = strip(render.card(dict(agents[1], hp_delta=40), NARROW, False, True)[2])
+    assert "+40%" in row and "Opus" not in row
+    assert width(row) == NARROW
+
+
+def test_narrow_art_card_truncates_the_name_and_keeps_the_hp_value():
+    long_a = dict(NAR2, name="party-hud-long-name", cls=0, kind="claude", status="working", sp=(600.0, 3600))
+    nc = [re.sub(SGR, "", ln) for ln in render.card(long_a, NARROW, True, True)]
+    assert all(width(ln) == NARROW for ln in nc)
+    assert "890k" in nc[2]
+    assert "…" in nc[1]
+    assert "party-hud-long-name" not in nc[1]
+
+
+def test_narrow_card_keeps_role_and_name(agents):
+    row = strip(render.card(dict(agents[1], role="總監", name="kb-32"), NARROW, False, True)[1])
+    assert "總監 kb-32" in row
+
+
+def test_narrow_card_without_sp_keeps_the_portrait_rows(agents):
+    rows = render.card({**agents[1], "sp": None, "fresh": False}, NARROW, False, True)
+    assert len(rows) == 5
+    assert "SP" not in strip(rows[3])
+    assert render.image_row(render.small_portrait_id(agents[1]), 1, 4) in rows[3]
+
+
+def test_narrow_art_card_uses_the_small_portrait_beside_hp_and_sp(agents):
+    rows = render.card(agents[1], NARROW, False, True)
+    cols = render.SMALL_PORTRAIT_CELLS[0]
+    assert "\U0010eeee" not in rows[1]
+    assert render.image_row(render.small_portrait_id(agents[1]), 0, cols) in rows[2]
+    assert render.image_row(render.small_portrait_id(agents[1]), 1, cols) in rows[3]
+    assert render.image_row(render.portrait_id(agents[1]), 0, render.PORTRAIT_CELLS[0]) not in "".join(rows)
+
+
+def test_portraits_to_send_follow_the_card_size(agents):
+    assert render.sidebar_portraits(agents, 33) == {render.portrait_id(a) for a in agents}
+    assert render.sidebar_portraits(agents, 32) == {render.small_portrait_id(a) for a in agents}
+
+
+def test_art_shows_at_every_sidebar_width(towns):
+    for cols in (NARROW, 30, 33):
+        assert "\U0010eeee" in render.render(towns, cols, "%1", art=True)
+
+
+def test_a_role_pane_is_pinned_on_the_top_row_of_a_narrow_sidebar_even_from_another_squad(snap):
+    towns = with_role(snap, "%4")
+    rm = []
+    rows = strip(render.render(towns, NARROW, "%1", row_map=rm)).splitlines()
+    assert "總監" in rows[0] and "一個" in rows[0] and "zzz" in rows[0]
+    assert width(rows[0]) == NARROW
+    assert rm[0] == ("pin", "%4")
+    assert rows[1].startswith("╭─ Squads")
+
+
+def test_a_role_pane_is_pinned_even_in_its_own_squad(snap):
+    rows = strip(render.render(with_role(snap, "%1"), NARROW, "%1")).splitlines()
+    assert "總監" in rows[0]
+
+
+def test_no_pinned_row_from_33_columns_or_without_a_role(snap, towns):
+    assert strip(render.render(with_role(snap, "%4"), 33, "%1")).splitlines()[0].startswith("╭─ Squads")
+    assert strip(render.render(towns, NARROW, "%1")).splitlines()[0].startswith("╭─ Squads")
+
+
+def test_the_pinned_row_of_the_selected_pane_is_highlighted(snap):
+    towns = with_role(snap, "%4")
+    picked = render.render(towns, NARROW, "%4").splitlines()[0]
+    other = render.render(towns, NARROW, "%1").splitlines()[0]
+    assert strip(picked) == strip(other)
+    assert picked == render.highlight(other)
+
+
+def test_squad_summary_leaves_out_the_least_urgent_counts_that_do_not_fit():
+    five = [{"status": s} for s in ("waiting", "working", "done", "idle", "sleep")]
+    assert strip(render.squad_summary(five, 99)[0]) == "!1 ⠋1 ✓1 ·1 zzz 1"
+    assert strip(render.squad_summary(five, 8)[0]) == "!1 ⠋1 ✓1"
+    assert strip(render.squad_summary(five, 7)[0]) == "!1 ⠋1"
+    assert render.squad_summary(five, 7)[1] == 5
+    assert render.squad_summary(five, 1)[1] == 0
+
+
+def five_statuses(towns, name):
+    five = [
+        dict(towns[0]["agents"][0], pane=f"%{50 + k}", status=s)
+        for k, s in enumerate(("waiting", "working", "done", "idle", "sleep"))
+    ]
+    return [dict(towns[0], name=name, agents=five)]
+
+
+@pytest.mark.parametrize("art_on", [False, True], ids=["text", "art"])
+def test_narrow_squad_row_keeps_the_name_and_the_most_urgent_count(towns, art_on):
+    rows = strip(render.render(five_statuses(towns, "projects"), NARROW, "%50", art=art_on)).splitlines()
+    head = next(ln for ln in rows if "!1" in ln)
+    assert "projects" in head
+    assert "zzz" not in head
+    assert width(head) == NARROW
+
+
+def test_wide_squad_row_cuts_the_name_before_the_counts(towns):
+    rows = strip(render.render(five_statuses(towns, "a-very-long-squad-name"), 33, "%50")).splitlines()
+    head = next(ln for ln in rows if "!1" in ln)
+    assert "zzz 1" in head and "…" in head
+
+
+def waiting_far(towns, n=8):
+    members = [dict(towns[0]["agents"][1], pane=f"%{60 + k}", status="working", focus=False) for k in range(n)]
+    members[-1] = dict(members[-1], status="waiting", name="needs-you")
+    return [dict(towns[0], agents=members)]
+
+
+@pytest.mark.parametrize("art_on", [False, True], ids=["text", "art"])
+def test_narrow_sidebar_keeps_a_waiting_card_on_screen(towns, art_on):
+    rm = []
+    rows = strip(render.render(waiting_far(towns), NARROW, "%60", None, "sidebar", 24, rm, art=art_on)).splitlines()
+    assert any("needs-you" in ln for ln in rows)
+    assert any(ln.startswith("╔") for ln in rows)
+    assert ("agent", "%67") in rm and ("agent", "%60") in rm
+    assert any("more" in ln for ln in rows)
+
+
+def test_many_waiting_cards_leave_the_selected_card_whole(towns):
+    members = [dict(m, status="waiting") for m in waiting_far(towns)[0]["agents"]]
+    rows = strip(render.render([dict(towns[0], agents=members)], NARROW, "%67", None, "sidebar", 24)).splitlines()
+    assert len(rows) == 24
+    assert any(ln.startswith("╚") for ln in rows)
+
+
+def test_waiting_card_next_to_the_selected_one_still_lets_the_rest_fill_the_room(towns):
+    first, second, waiting = waiting_far(towns, 3)[0]["agents"]
+    members = [first, waiting, {**second, "sp": None, "fresh": False}]
+    rows = strip(render.render([dict(towns[0], agents=members)], NARROW, "%60", None, "sidebar", 18)).splitlines()
+    assert sum(ln.startswith(("╭", "╔")) for ln in rows) == 4
+    assert not any("more" in ln for ln in rows)
+
+
+def test_narrow_sidebar_keeps_one_row_for_a_single_more_row(towns):
+    rows = strip(render.render(waiting_far(towns), NARROW, "%60", None, "sidebar", 20)).splitlines()
+    assert sum(ln.startswith(("╭─ claude", "╔═ claude")) for ln in rows) == 3
+    assert sum("more" in ln for ln in rows) == 1
+
+
+def test_wide_sidebar_keeps_two_rows_for_more_rows(towns):
+    rows = strip(render.render(waiting_far(towns), 33, "%60", None, "sidebar", 20)).splitlines()
+    assert sum(ln.startswith(("╭─ claude", "╔═ claude")) for ln in rows) == 2
+
+
+def test_selected_last_card_shows_only_the_more_row_above(towns):
+    rows = strip(render.render(waiting_far(towns), NARROW, "%67", None, "sidebar", 24)).splitlines()
+    assert any("▲" in ln for ln in rows)
+    assert not any("▼" in ln for ln in rows)
+
+
+def test_sidebar_narrower_than_the_minimum_draws_at_the_minimum(towns):
+    rows = strip(render.render(towns, 10, "%1")).splitlines()
+    assert all(width(ln) == render.MIN_WIDTH == NARROW for ln in rows if ln.strip())
+
+
+def test_wide_sidebar_scrolls_around_the_selected_card_only(towns):
+    rows = strip(render.render(waiting_far(towns), 33, "%60", None, "sidebar", 24)).splitlines()
+    assert not any("needs-you" in ln for ln in rows)
+
+
+def test_pinned_rows_leave_the_selected_card_whole_on_a_short_screen(crowd):
+    pinned = [dict(t, agents=[dict(a, role="總監") for a in t["agents"]]) if k == 1 else t for k, t in enumerate(crowd)]
+    rows = strip(render.render(pinned, NARROW, "%200", None, "sidebar", 18)).splitlines()
+    assert len(rows) == 18
+    assert any(ln.startswith("╔") for ln in rows)
+    assert any(ln.startswith("╚") for ln in rows)
+
+
+def test_sidebar_key_help_fits_a_narrow_sidebar():
+    rows = render.help_screen("sidebar", NARROW, 30)
+    assert all(width(strip(ln)) == NARROW for ln in rows)
+
+
+def test_narrow_card_says_limit_at_the_usage_limit(agents):
+    a = dict(agents[0], reason="limited", name="a long name " * 4)
+    for art_on in (False, True):
+        rows = [strip(ln) for ln in render.card(a, NARROW, False, art_on)]
+        assert "! limit" in rows[1]
+        assert all(width(ln) == NARROW for ln in rows)
+
+
+def test_report_key_help_overlay_fits_a_narrow_pane():
+    rows = render.help_overlay([" " * NARROW] * 30, "report", NARROW, 30)
+    assert all(width(strip(ln)) == NARROW for ln in rows)

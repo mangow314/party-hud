@@ -31,11 +31,24 @@ and a pin marks the session the sidebar itself is in.
 
 ## Narrow sidebars and many squads
 
-- In a narrow sidebar the name is cut first and HP keeps its full value.
+- The sidebar is 27 columns by default. Below 34 columns a card keeps its five rows with narrower parts. With images
+  the name row (class icon, role, name, status) spans the card and a 4 x 2 cell portrait (6 x 3 in wider sidebars) sits
+  beside HP and SP; the bars are 8 cells and leave out the max (`830k`, `55m`), the model stays on the HP row. Without
+  images the bars keep their length and max, and the class name moves into the top border. From 34 columns on the
+  cards are the full ones.
+- In a narrow sidebar the name is cut first and HP keeps its full value; a big HP change (`+40%`) takes the model's
+  place for the few seconds it shows.
+- Below 34 columns a card waiting for you stays on screen after the selected one, even far from it; `▲ n more` counts
+  the hidden cards above the first one shown, `▼ n more` the other hidden cards.
+- Below 34 columns a squad row keeps up to 10 cells of the squad's name; status counts that do not fit after it are
+  left out, the least urgent first.
+- Below 34 columns a pane with a role gets a row at the very top of the sidebar, above the Squads frame, whichever
+  squad is in view, laid out like a card's name row; click it to go to that pane. Moving the mouse over it selects
+  nothing, so a passing mouse does not switch squads.
 - Runs of empty squads fold into one `+N empty` row (the squad under the cursor always shows).
 - With many squads the Squads frame shrinks around the viewed squad and shows `▲ n more` / `▼ n more`,
   so the selected card always stays on screen.
-- Drag the sidebar border to resize; the width is remembered for all sidebars (minimum 30 columns).
+- Drag the sidebar border to resize; the width is remembered for all sidebars (minimum 27 columns).
 
 ## Images and passthrough
 

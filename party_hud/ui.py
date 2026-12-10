@@ -55,6 +55,7 @@ from .render import (
     select_widths,
     set_tick,
     side_labels,
+    sidebar_portraits,
     sp_points,
 )
 from .sidebars import (
@@ -219,6 +220,20 @@ def point_at(target, st, towns):
         st["squad"] = value
     else:
         st["focus"], st["sel"] = "party", value
+
+
+def pointer(kind, target, st, towns, now):
+    """A click or hover on a row_map target -> (action, pending), moving the cursor st. A hover on a squad row only
+    becomes pending (HOVER_REST later it views that squad); a hover on a pinned row does nothing, so a passing mouse does
+    not select a member of another squad."""
+    if not target or kind == "hover" and target[0] == "pin":
+        return None, None
+    if kind == "hover" and target[0] == "squad":
+        return None, (target, now) if current_squad(st, towns) != target[1] else None
+    point_at(target, st, towns)
+    if kind == "click":
+        return "jump_squad" if target[0] == "squad" else "jump", None
+    return None, None
 
 
 HOVER_REST = 0.15
@@ -1111,23 +1126,23 @@ def run_ui(fixture=None):
             # tmux drops passthrough without a trace while it redraws the client (split, switch, attach)
             shown_since = (shown_since or time.time()) if visible else None
             show_art = shown_since is not None and time.time() - shown_since >= ART_SETTLE
-            if art and show_art:
-                # just became visible (switched here, or attached from another terminal): resend all images
-                if not was_visible:
-                    sent.clear()
-                need = set(crest_ids(t["name"] for t in towns).values()) | {portrait_id(a) for a in agents}
-                for img in sorted(need - sent):
-                    sys.stdout.write(send_image(art, img, *art[img][1:]))
-                if need - sent:
-                    sys.stdout.flush()  # without this flush the last chunk stays buffered when the frame is unchanged
-                sent |= need
-            was_visible = show_art
             try:  # ask the terminal: shutil.get_terminal_size trusts COLUMNS, which goes stale after a resize
                 size = os.get_terminal_size(sys.stdout.fileno())
             except OSError:
                 import shutil
 
                 size = shutil.get_terminal_size()
+            if art and show_art:
+                # just became visible (switched here, or attached from another terminal): resend all images
+                if not was_visible:
+                    sent.clear()
+                need = set(crest_ids(t["name"] for t in towns).values()) | sidebar_portraits(agents, size.columns - 1)
+                for img in sorted(need - sent):
+                    sys.stdout.write(send_image(art, img, *art[img][1:]))
+                if need - sent:
+                    sys.stdout.flush()  # without this flush the last chunk stays buffered when the frame is unchanged
+                sent |= need
+            was_visible = show_art
             lines = (capture(st["sel"]) if not fixture else []) if st["peek"] and st["sel"] and visible else None
             busy = False
             try:
@@ -1188,16 +1203,7 @@ def run_ui(fixture=None):
                     target = row_map[value] if 0 <= value < len(row_map) else None
                     if kind == "click":
                         note_click(value, target, frame_lines)
-                    if not target:
-                        pending = None
-                        continue
-                    if kind == "hover" and target[0] == "squad":
-                        pending = (target, time.time()) if current_squad(st, towns) != target[1] else None
-                        continue
-                    pending = None
-                    point_at(target, st, towns)
-                    if kind == "click":
-                        action = "jump_squad" if target[0] == "squad" else "jump"
+                    action, pending = pointer(kind, target, st, towns, time.time())
                 else:
                     pending = None
                     helping, eaten = help_toggle(value, helping)
