@@ -3,6 +3,7 @@
 import json
 import os
 import shutil
+import stat
 import subprocess
 
 import pytest
@@ -39,3 +40,13 @@ def test_statusline_prints_nothing_on_broken_json_or_outside_tmux(tmp_path, text
     r = statusline(text, tmp_path, pane)
     assert (r.stdout, r.stderr) == ("", "")
     assert [p for p in tmp_path.rglob("*") if p.is_file()] == []
+
+
+@pytest.mark.parametrize("old", [None, 0o755], ids=["new", "left-open-by-an-older-version"])
+def test_statusline_keeps_its_folder_0700(tmp_path, old):
+    folder = tmp_path / "party-hud"
+    if old is not None:
+        folder.mkdir()
+        folder.chmod(old)
+    statusline(json.dumps(STATUS), tmp_path, "%7")
+    assert stat.S_IMODE(folder.stat().st_mode) == 0o700

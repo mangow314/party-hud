@@ -67,9 +67,10 @@ class Fake:
         self.mp.setattr(collect, "report_for", lambda a: {"text": "answer", "end": end} if end is not False else None)
         return collect.report_text("%5", True, 0.3, A)
 
-    def run_waiting(self, t, end, kind="codex"):
+    def run_waiting(self, t, end, kind="codex", summons=(), **kw):
         self.calls.clear()
-        self.mp.setattr(collect, "get_snapshot", lambda: {"t": t, "towns": [{"agents": [agent("waiting", kind=kind)]}]})
+        member = agent("waiting", summons, kind=kind, **kw)
+        self.mp.setattr(collect, "get_snapshot", lambda: {"t": t, "towns": [{"agents": [member]}]})
         self.tmux(screen="".join(f"line {i}\n\n" for i in range(30)))
         self.mp.setattr(collect, "report_for", lambda a: {"text": "old answer", "end": end})
         return collect.report_text("%5", True, 0.3, A)
@@ -282,6 +283,31 @@ def test_after_waiting_agy_in_a_fresh_snapshot_gives_7_with_the_screen_tail(fk):
     assert not fk.waits()
 
 
+def test_after_waiting_lead_with_subagents_running_and_no_newer_report_gives_7(fk):
+    rc, out, err = fk.run_waiting(A + 3, A - 5, "claude", [{"type": "executor"}])
+    assert rc == 7
+    assert out == SCREEN_TAIL
+    assert "%5 is waiting for input" in err
+    assert not fk.waits()
+
+
+def test_after_waiting_lead_with_an_unanswered_finished_subagent_and_no_newer_report_gives_7(fk, finished_subagent):
+    tx, log = finished_subagent
+    os.utime(log, (200, 200))
+    assert fk.run_waiting(A + 3, A - 5, "claude", transcript=tx)[0] == 7
+    assert not fk.waits()
+
+
+def test_after_waiting_lead_with_subagents_running_and_a_newer_report_keeps_waiting(fk):
+    assert fk.run_waiting(A + 3, A + 2, "claude", [{"type": "executor"}])[0] == 3
+    assert fk.waits()
+
+
+def test_after_waiting_lead_with_subagents_running_in_a_stale_snapshot_keeps_waiting(fk):
+    assert fk.run_waiting(A + 1, A - 5, "claude", [{"type": "executor"}])[0] == 3
+    assert fk.waits()
+
+
 def through(fk, seq, kind="claude"):
     """report_text --wait --after A --through-input over snapshots seq of (status, report end, extra member keys)."""
     fk.calls.clear()
@@ -294,6 +320,12 @@ def through(fk, seq, kind="claude"):
 
 def test_through_input_keeps_waiting_on_a_waiting_member_with_no_newer_report(fk):
     assert through(fk, [("waiting", A - 5, {})])[0] == 3
+    assert fk.waits()
+    assert not [c for c in fk.calls if c[0][0] == "capture-pane"]
+
+
+def test_through_input_keeps_waiting_on_a_waiting_lead_with_subagents_running(fk):
+    assert through(fk, [("waiting", A - 5, {"summons": [{"type": "executor"}]})])[0] == 3
     assert fk.waits()
     assert not [c for c in fk.calls if c[0][0] == "capture-pane"]
 

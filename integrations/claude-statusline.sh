@@ -15,6 +15,7 @@ command -v jq >/dev/null 2>&1 || exit 0
 
 dir="${XDG_RUNTIME_DIR:-$HOME/.cache}/party-hud"
 mkdir -p "$dir" 2>/dev/null || exit 0
+chmod 700 "$dir" 2>/dev/null || exit 0
 file="$dir/${TMUX_PANE#%}.json"
 
 # jq builds the JSON, so names and paths are escaped correctly. Only ASCII-safe values are kept.

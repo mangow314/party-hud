@@ -3,6 +3,7 @@ import json
 import os
 import random
 import re
+import stat
 import sys
 import threading
 import time
@@ -665,3 +666,32 @@ def test_resolve_pane_passes_a_pane_id_through_without_reading_tmux(monkeypatch)
     monkeypatch.setattr(collect, "get_snapshot", lambda: pytest.fail("read the snapshot"))
     monkeypatch.setattr(collect, "read_tmux", lambda: pytest.fail("read tmux"))
     assert collect.resolve_pane("%7") == ("%7", "")
+
+
+@pytest.mark.parametrize("old", [None, 0o755, 0o750], ids=["new", "left-open-by-an-older-version", "group-readable"])
+def test_state_folder_is_0700_after_a_collection_writes_to_it(party_dir, old):
+    if old is not None:
+        os.makedirs(party_dir)
+        os.chmod(party_dir, old)
+    collect.screen_changed([], 0.0)
+    assert stat.S_IMODE(os.stat(party_dir).st_mode) == 0o700
+
+
+@pytest.mark.parametrize("old", [None, 0o755], ids=["new", "left-open-by-an-older-version"])
+def test_state_folder_is_0700_after_a_report_is_marked_read(party_dir, old):
+    if old is not None:
+        os.makedirs(party_dir)
+        os.chmod(party_dir, old)
+    sidebars.mark_seen("%5", 1)
+    assert stat.S_IMODE(os.stat(party_dir).st_mode) == 0o700
+
+
+@pytest.mark.parametrize("old", [None, 0o755], ids=["new", "left-open-by-an-older-version"])
+def test_state_folder_is_0700_after_a_snapshot_is_collected(party_dir, monkeypatch, old):
+    if old is not None:
+        os.makedirs(party_dir)
+        os.chmod(party_dir, old)
+    monkeypatch.setattr(collect, "collect", lambda *a: {"t": time.time(), "towns": [], "panes": {}})
+    monkeypatch.setattr(collect, "tmux", lambda *a: "")
+    collect.get_snapshot()
+    assert stat.S_IMODE(os.stat(party_dir).st_mode) == 0o700

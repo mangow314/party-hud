@@ -38,7 +38,7 @@ yet, it waits until that stops and then prints. `--timeout` is the most seconds 
 
 Exit 8 comes at once, without waiting for the member to stop working. The limit stays until someone sends the member a new prompt, so asking again before the limit resets gives 8 again: take it to the user. Until then the HUD shows the member as waiting, so `--dismiss` refuses it like any waiting member.
 
-Exit 7 needs a snapshot taken after the question, so right after `--ask` it can take a moment. A member that waits for input while it still has subagents running does not give 7 until they finish; if they never finish, it waits until `--timeout` (exit 3). Only Claude Code and Codex reports carry a time; for agy and grok, `--after` only waits for a snapshot newer than `EPOCH` in which the member is not working, so the printed lines may be from before it started.
+Exit 7 needs a snapshot taken after the question, so right after `--ask` it can take a moment. A member that waits for input while it still has subagents running gives 7 too, so a permission prompt is not left unanswered until `--timeout`; with a report newer than `EPOCH` it keeps waiting until the subagents finish. Only Claude Code and Codex reports carry a time; for agy and grok, `--after` only waits for a snapshot newer than `EPOCH` in which the member is not working, so the printed lines may be from before it started.
 
 `--through-input` (needs `--wait --after`, exit 2 otherwise) never gives 7: while the member waits for input with no
 report newer than `EPOCH`, it keeps waiting, until such a report exists (0; for agy and grok, until it stops waiting,
@@ -96,7 +96,7 @@ An agent with no lead, your own member and a member whose lead pane is gone can 
 python3 ~/.tmux/plugins/party-hud/party.py --dismiss PANE
 ```
 
-Closes the pane of a member you summoned (its lead is your pane). It is refused with exit 6 unless the member is not working, has no subagents running and no finished subagent whose result the main conversation has not answered yet, is not waiting for input, and, if it is done, you have read its report with `--report-text`. The session `crew-N` is not closed separately; tmux ends it when its last pane closes. stderr says which rule refused:
+Closes the pane of a member you summoned (its lead is your pane). It is refused with exit 6 unless the member is not working, has no subagents running and no finished subagent whose result the main conversation has not answered yet, is not waiting for input, and, if it is done, you have read its report with `--report-text`. A `--report-text` that exits 0 counts as read even with no report to print, as after a turn interrupted before any answer. The session `crew-N` is not closed separately; tmux ends it when its last pane closes. stderr says which rule refused:
 
 - `PANE: not summoned by you`
 - `PANE: still working`

@@ -18,6 +18,7 @@ from .common import (
     ROOT,
     STATUS_ORDER,
     WORKMUX_ICONS,
+    make_private_dir,
     printable,
     spread,
     tmux,
@@ -99,7 +100,7 @@ def screen_changed(panes, now):
         if asking:
             out[pid] = (out[pid], asking)
     try:
-        os.makedirs(PARTY_DIR, exist_ok=True)
+        make_private_dir(PARTY_DIR)
         tmp = f"{path}.{os.getpid()}"
         with open(tmp, "w") as f:
             json.dump(keep, f)
@@ -360,7 +361,7 @@ def resolve_pane(target):
 def report_text(pane, wait=False, timeout=600, after=None, through_input=False, read=None):
     """(rc, stdout, stderr) for party.py --report-text; rc 0 ok, 2 bad or missing pane, 3 timeout, 4 not an agent, 7
     waiting for input, 8 hit a usage limit (wait, after and through_input: docs/crew.md). A dict passed as read gets
-    read["round"] = the round of the returned report."""
+    read["round"] = the member's round on every exit 0, with a report or without one."""
     if not pane.startswith("%") or not pane[1:].isdigit():
         return 2, "", f"not a pane id: {pane}\n"
     if not math.isfinite(timeout):
@@ -384,11 +385,12 @@ def report_text(pane, wait=False, timeout=600, after=None, through_input=False, 
         limit = a.get("limit") if wait else None
         if limit and (after is None or (limit["end"] or 0) > after):
             return 8, limit["text"] + "\n", f"{pane} hit a usage limit\n"
-        busy = wait and (a["status"] == "working" or a.get("summons") or claude_log.subagent_unanswered(a))
-        rep = None if busy else report_for(a)
+        running = wait and bool(a.get("summons") or claude_log.subagent_unanswered(a))
+        busy = (wait and a["status"] == "working") or running
+        rep = None if busy and a["status"] != "waiting" else report_for(a)
         if rep and rep.get("live"):
             rep = rep["prev"]
-        if after is not None and not busy:
+        if after is not None and a["status"] != "working":
             stale = snap["t"] <= after + SNAP_MAX_AGE
             timed = a["kind"] in ("claude", "codex")
             unreported = timed and (not rep or not rep["end"] or rep["end"] <= after)
@@ -399,9 +401,9 @@ def report_text(pane, wait=False, timeout=600, after=None, through_input=False, 
                     return 2, "", err or f"cannot read the screen of {pane}\n"
                 tail = [ln for ln in screen.splitlines() if ln.strip()][-20:]
                 return 7, "".join(ln + "\n" for ln in tail), f"{pane} is waiting for input\n"
-            busy = stale or unreported or waiting
+            busy = running or stale or unreported or waiting
         if not busy:
-            if rep and read is not None:
+            if read is not None:
                 read["round"] = a["round"]
             return 0, (str(rep["text"]) + "\n") if rep else "", "" if rep else f"no report for {pane}\n"
         left = deadline - time.monotonic()
@@ -712,7 +714,7 @@ def get_snapshot(fixture=None):
     snap = load()
     if snap and time.time() - snap["t"] < SNAP_MAX_AGE:
         return snap
-    os.makedirs(PARTY_DIR, exist_ok=True)
+    make_private_dir(PARTY_DIR)
     fd = os.open(os.path.join(PARTY_DIR, "snapshot.lock"), os.O_CREAT | os.O_RDWR, 0o600)
     try:
         try:
