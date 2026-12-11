@@ -18,6 +18,7 @@ from .common import (
     ROOT,
     STATUS_ORDER,
     WORKMUX_ICONS,
+    make_private_dir,
     printable,
     spread,
     tmux,
@@ -99,7 +100,7 @@ def screen_changed(panes, now):
         if asking:
             out[pid] = (out[pid], asking)
     try:
-        os.makedirs(PARTY_DIR, exist_ok=True)
+        make_private_dir(PARTY_DIR)
         tmp = f"{path}.{os.getpid()}"
         with open(tmp, "w") as f:
             json.dump(keep, f)
@@ -713,7 +714,7 @@ def get_snapshot(fixture=None):
     snap = load()
     if snap and time.time() - snap["t"] < SNAP_MAX_AGE:
         return snap
-    os.makedirs(PARTY_DIR, exist_ok=True)
+    make_private_dir(PARTY_DIR)
     fd = os.open(os.path.join(PARTY_DIR, "snapshot.lock"), os.O_CREAT | os.O_RDWR, 0o600)
     try:
         try:

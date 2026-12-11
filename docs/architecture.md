@@ -97,7 +97,7 @@ The 2-second delay keeps quick back-and-forth switching from restarting processe
 
 ## State files
 
-All in `$XDG_RUNTIME_DIR/party-hud/` (or `~/.cache/party-hud/`). Deleting the folder is safe.
+All in `$XDG_RUNTIME_DIR/party-hud/` (or `~/.cache/party-hud/`), mode 0700: every writer creates it so, and narrows one an older version left open to others. Deleting the folder is safe.
 
 | File | What |
 |---|---|

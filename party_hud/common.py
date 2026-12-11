@@ -163,9 +163,16 @@ def load_cursor(st):
         pass
 
 
+def make_private_dir(path):
+    """Create path as 0700, and narrow it to 0700 when an older version left it open to others. Raises OSError."""
+    os.makedirs(path, mode=0o700, exist_ok=True)
+    if os.stat(path).st_mode & 0o077:
+        os.chmod(path, 0o700)
+
+
 def save_cursor(st):
     try:
-        os.makedirs(PARTY_DIR, exist_ok=True)
+        make_private_dir(PARTY_DIR)
         tmp = f"{CURSOR}.{os.getpid()}"
         with open(tmp, "w") as f:
             json.dump({k: st[k] for k in CURSOR_KEYS}, f)
@@ -188,7 +195,7 @@ def log_error():
     import traceback
 
     try:
-        os.makedirs(PARTY_DIR, exist_ok=True)
+        make_private_dir(PARTY_DIR)
         with open(ERROR_LOG, "a") as f:
             f.write(f"--- {time.strftime('%F %T')} pane={os.environ.get('TMUX_PANE', '')}\n{traceback.format_exc()}")
     except OSError:

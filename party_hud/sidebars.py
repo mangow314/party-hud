@@ -25,7 +25,7 @@ from .collect import (
     pane_values,
     read_seen,
 )
-from .common import CONTROL, CURSOR, PARTY_DIR, ROOT, cw, tmux, tmux_run
+from .common import CONTROL, CURSOR, PARTY_DIR, ROOT, cw, make_private_dir, tmux, tmux_run
 
 SIDEBAR_WIDTH = 27
 SIDEBAR_MIN = 27
@@ -540,7 +540,7 @@ def crew_round_text(path):
 
 def mark_seen(pane, rnd):
     """Record in seen.json that the report of round rnd of pane was read; never lowers a value. Raises OSError."""
-    os.makedirs(PARTY_DIR, exist_ok=True)
+    make_private_dir(PARTY_DIR)
     path = os.path.join(PARTY_DIR, "seen.json")
     fd = os.open(os.path.join(PARTY_DIR, "seen.lock"), os.O_CREAT | os.O_RDWR, 0o600)
     try:

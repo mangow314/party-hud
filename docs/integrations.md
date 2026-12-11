@@ -3,7 +3,7 @@
 Process information (child processes, command lines, start times) comes from `/proc` on Linux and from one
 `ps -axo pid=,ppid=,lstart=,args=` call per collection elsewhere (macOS).
 
-party-hud only reads the agents' files. Its own state goes in its runtime directory (`$XDG_RUNTIME_DIR/party-hud`, else `~/.cache/party-hud`): `activity.json`, `seen.json`, `unseen.json`, `bells.json`, `snapshot.json`, `snapshot.lock`, `seen.lock`, `cursor.json`, `collections`, `last-click`; and `crew` rounds under `${XDG_STATE_HOME:-~/.local/state}/party-hud/crew`. This page lists what it reads for each agent, so you can check what it sees
+party-hud only reads the agents' files. Its own state goes in its runtime directory (`$XDG_RUNTIME_DIR/party-hud`, else `~/.cache/party-hud`), readable only by you (mode 0700): `activity.json`, `seen.json`, `unseen.json`, `bells.json`, `snapshot.json`, `snapshot.lock`, `seen.lock`, `cursor.json`, `collections`, `last-click`; and `crew` rounds under `${XDG_STATE_HOME:-~/.local/state}/party-hud/crew`. This page lists what it reads for each agent, so you can check what it sees
 or add support for another agent.
 
 ## Claude Code
