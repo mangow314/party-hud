@@ -384,11 +384,12 @@ def report_text(pane, wait=False, timeout=600, after=None, through_input=False, 
         limit = a.get("limit") if wait else None
         if limit and (after is None or (limit["end"] or 0) > after):
             return 8, limit["text"] + "\n", f"{pane} hit a usage limit\n"
-        busy = wait and (a["status"] == "working" or a.get("summons") or claude_log.subagent_unanswered(a))
-        rep = None if busy else report_for(a)
+        running = wait and bool(a.get("summons") or claude_log.subagent_unanswered(a))
+        busy = (wait and a["status"] == "working") or running
+        rep = None if busy and a["status"] != "waiting" else report_for(a)
         if rep and rep.get("live"):
             rep = rep["prev"]
-        if after is not None and not busy:
+        if after is not None and a["status"] != "working":
             stale = snap["t"] <= after + SNAP_MAX_AGE
             timed = a["kind"] in ("claude", "codex")
             unreported = timed and (not rep or not rep["end"] or rep["end"] <= after)
@@ -399,7 +400,7 @@ def report_text(pane, wait=False, timeout=600, after=None, through_input=False, 
                     return 2, "", err or f"cannot read the screen of {pane}\n"
                 tail = [ln for ln in screen.splitlines() if ln.strip()][-20:]
                 return 7, "".join(ln + "\n" for ln in tail), f"{pane} is waiting for input\n"
-            busy = stale or unreported or waiting
+            busy = running or stale or unreported or waiting
         if not busy:
             if read is not None:
                 read["round"] = a["round"]
