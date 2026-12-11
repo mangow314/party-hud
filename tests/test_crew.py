@@ -11,7 +11,7 @@ import pytest
 from screen import strip
 
 import party
-from party_hud import collect, processes, render, sidebars
+from party_hud import codex_log, collect, processes, render, sidebars
 
 FS = collect.FIELD_SEP
 READY = f"claude{FS}123\n"
@@ -454,6 +454,50 @@ def test_dismiss_of_a_workmux_member_done_in_round_2_with_its_report_unread_is_r
     assert not dm.killed()
 
 
+@pytest.fixture
+def interrupted(dm, tmp_path, monkeypatch, capsys):
+    """%9 is a codex member whose only turn was interrupted before any answer; returns a runner of --report-text %9."""
+    path = tmp_path / "rollout.jsonl"
+    path.write_text(
+        "".join(
+            json.dumps({"type": "event_msg", "payload": {"type": e, "turn_id": "t1"}}) + "\n"
+            for e in ("task_started", "turn_aborted")
+        )
+    )
+    monkeypatch.setattr(sidebars, "PARTY_DIR", str(tmp_path))
+    monkeypatch.setattr(collect, "get_snapshot", lambda: {"towns": [{"agents": [dm.member]}]})
+    monkeypatch.setattr(collect, "report_for", lambda a: codex_log.codex_report(str(path)))
+    monkeypatch.setattr(sys, "argv", ["party.py", "--report-text", "%9"])
+    dm.member["status"] = "done"
+
+    def report_text():
+        code = None
+        try:
+            party.main()
+        except SystemExit as e:
+            code = e.code
+        return code, capsys.readouterr()
+
+    return report_text
+
+
+def test_dismiss_after_report_text_of_a_member_interrupted_before_any_report_kills_the_pane(dm, interrupted):
+    assert dm.dismiss(status="done")[0] == 6
+    code, got = interrupted()
+    assert (code, got.out, got.err) == (0, "", "no report for %9\n")
+    rc, _, _ = dm.dismiss(status="done")
+    assert rc == 0
+    assert dm.killed()
+
+
+@pytest.mark.parametrize("status", ["working", "waiting"])
+def test_dismiss_after_report_text_still_refuses_a_working_or_waiting_member(dm, interrupted, status):
+    interrupted()
+    rc, _, _ = dm.dismiss(status=status)
+    assert rc == 6
+    assert not dm.killed()
+
+
 def test_dismiss_of_a_pane_that_is_not_an_agent_is_rc_4(dm):
     rc, _, _ = dm.dismiss("%8")
     assert rc == 4
@@ -632,11 +676,16 @@ def test_report_text_rc_0_with_a_failed_save_is_rc_5(run_main):
     assert got == (5, "answer\n", "save failed\n")
 
 
-def test_report_text_rc_3_rc_7_and_an_empty_report_record_no_round(run_main):
-    run_main((3, "", "timed out waiting for %5\n"), "")
-    run_main((7, "screen\n", "%5 is waiting for input\n"), "")
-    run_main((0, "", "no report for %5\n"), "")
+def test_report_text_rc_3_and_rc_7_record_no_round(run_main):
+    run_main((3, "", "timed out waiting for %5\n"), "", 3)
+    run_main((7, "screen\n", "%5 is waiting for input\n"), "", 3)
     assert not os.path.exists(seen_path())
+
+
+def test_report_text_rc_0_with_no_report_records_the_round(run_main):
+    run_main((0, "", "no report for %5\n"), "", 3)
+    with open(seen_path()) as f:
+        assert json.load(f) == {"%5": 3}
 
 
 def test_report_text_of_a_report_without_a_round_records_nothing(run_main):

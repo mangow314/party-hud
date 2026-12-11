@@ -210,7 +210,7 @@ def main():
             args.through_input,
             read,
         )
-        record_seen = rc == 0 and bool(out) and "round" in read
+        record_seen = rc == 0 and "round" in read
         if rc in (0, 7, 8) and out:
             save_err = crew_replied(pane, out, rc)
             if save_err:

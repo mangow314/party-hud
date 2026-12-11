@@ -96,7 +96,7 @@ An agent with no lead, your own member and a member whose lead pane is gone can 
 python3 ~/.tmux/plugins/party-hud/party.py --dismiss PANE
 ```
 
-Closes the pane of a member you summoned (its lead is your pane). It is refused with exit 6 unless the member is not working, has no subagents running and no finished subagent whose result the main conversation has not answered yet, is not waiting for input, and, if it is done, you have read its report with `--report-text`. The session `crew-N` is not closed separately; tmux ends it when its last pane closes. stderr says which rule refused:
+Closes the pane of a member you summoned (its lead is your pane). It is refused with exit 6 unless the member is not working, has no subagents running and no finished subagent whose result the main conversation has not answered yet, is not waiting for input, and, if it is done, you have read its report with `--report-text`. A `--report-text` that exits 0 counts as read even with no report to print, as after a turn interrupted before any answer. The session `crew-N` is not closed separately; tmux ends it when its last pane closes. stderr says which rule refused:
 
 - `PANE: not summoned by you`
 - `PANE: still working`

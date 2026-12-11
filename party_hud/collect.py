@@ -360,7 +360,7 @@ def resolve_pane(target):
 def report_text(pane, wait=False, timeout=600, after=None, through_input=False, read=None):
     """(rc, stdout, stderr) for party.py --report-text; rc 0 ok, 2 bad or missing pane, 3 timeout, 4 not an agent, 7
     waiting for input, 8 hit a usage limit (wait, after and through_input: docs/crew.md). A dict passed as read gets
-    read["round"] = the round of the returned report."""
+    read["round"] = the member's round on every exit 0, with a report or without one."""
     if not pane.startswith("%") or not pane[1:].isdigit():
         return 2, "", f"not a pane id: {pane}\n"
     if not math.isfinite(timeout):
@@ -401,7 +401,7 @@ def report_text(pane, wait=False, timeout=600, after=None, through_input=False, 
                 return 7, "".join(ln + "\n" for ln in tail), f"{pane} is waiting for input\n"
             busy = stale or unreported or waiting
         if not busy:
-            if rep and read is not None:
+            if read is not None:
                 read["round"] = a["round"]
             return 0, (str(rep["text"]) + "\n") if rep else "", "" if rep else f"no report for {pane}\n"
         left = deadline - time.monotonic()
