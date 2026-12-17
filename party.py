@@ -135,7 +135,7 @@ def main():
     ap.add_argument(
         "--read-only",
         action="store_true",
-        help="with --summon: codex runs in an enforced read-only sandbox; claude, grok and agy start in their own plan mode (the agent refuses edits itself, the system does not enforce it; agy still asks permission to run shell commands, codex to run one outside its sandbox, and the HUD then shows it as waiting)",
+        help="with --summon: codex runs in an enforced read-only sandbox; claude starts without its Edit, Write and NotebookEdit tools and without tools that send or publish outside (Bash can still write); grok and agy start in their own plan mode (the agent refuses edits itself, the system does not enforce it; agy still asks permission to run shell commands, codex to run one outside its sandbox, and the HUD then shows it as waiting)",
     )
     ap.add_argument("--wait", action="store_true")
     ap.add_argument(

@@ -101,7 +101,7 @@ python3 ~/.tmux/plugins/party-hud/party.py --dismiss PANE
 隊員停在等輸入的畫面時，`--report-text --wait --after` 回 exit 7；加上 `--through-input` 就繼續等，直到它交出新的回報、撞到用量上限或逾時。
 目標是別的 lead 的隊員而且那個 lead 的 pane 還在，或目標停在等輸入的畫面（例如權限確認）時，`--ask` 不送出任何東西（exit 6）。只因用量到上限而停下（顯示 `limit`）的 agent 可以送，例如你用 `/model` 換了模型之後。
 每一輪問答都會存下來；`--dismiss` 之後，仍可在選隊畫面讀 lead 最近的問答（`[`、`]`、`Enter`）。
-`--read-only` 讓 codex 用沙箱唯讀；claude、grok、agy 用自己的 plan 模式，由 agent 自己擋改檔。
+`--read-only` 讓 codex 用沙箱唯讀；claude 啟動時拿掉改檔工具，以及寄信、發訊息、發布的工具（Bash 仍可寫檔）；grok、agy 用自己的 plan 模式，由 agent 自己擋改檔。
 `--summon AGENT --model MODEL` 讓隊員用指定的模型啟動（傳給該 agent 自己的 model 選項），每一輪的紀錄也會存下這個模型。
 `--list --json` 只讀：把所有隊員印成一個 JSON 陣列，每筆有 `pane`、`kind`、`name`、`status`、`cwd`、`lead`（lead 的 pane，沒有 lead 就是 `null`）和 `role`（pane 的角色標籤，沒有就是 `null`）。
 
