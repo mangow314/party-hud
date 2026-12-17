@@ -75,7 +75,11 @@ ACTIVE_WINDOW = 4.0  # screen changed this recently = working (spinners and time
 
 
 # a line each agent draws near the bottom of its screen while it asks the user to allow something
-PERMISSION_MARKS = {"agy": "Requesting permission for:", "codex": "Press enter to confirm or esc to cancel"}
+PERMISSION_MARKS = {
+    "agy": "Requesting permission for:",
+    "codex": "Press enter to confirm or esc to cancel",
+    "claude": "Do you want to proceed?",
+}
 
 
 def screen_changed(panes, now):
@@ -386,6 +390,8 @@ def report_text(pane, wait=False, timeout=600, after=None, through_input=False, 
         if limit and (after is None or (limit["end"] or 0) > after):
             return 8, limit["text"] + "\n", f"{pane} hit a usage limit\n"
         running = wait and bool(a.get("summons") or claude_log.subagent_unanswered(a))
+        prompt = wait and a.get("reason") == "subagent"
+        waiting = False
         busy = (wait and a["status"] == "working") or running
         rep = None if busy and a["status"] != "waiting" else report_for(a)
         if rep and rep.get("live"):
@@ -394,14 +400,16 @@ def report_text(pane, wait=False, timeout=600, after=None, through_input=False, 
             stale = snap["t"] <= after + SNAP_MAX_AGE
             timed = a["kind"] in ("claude", "codex")
             unreported = timed and (not rep or not rep["end"] or rep["end"] <= after)
-            waiting = a["status"] == "waiting" and not stale and (unreported or not timed)
-            if waiting and not through_input:
-                rc, screen, err = tmux_run(["capture-pane", "-p", "-t", pane])
-                if rc != 0:
-                    return 2, "", err or f"cannot read the screen of {pane}\n"
-                tail = [ln for ln in screen.splitlines() if ln.strip()][-20:]
-                return 7, "".join(ln + "\n" for ln in tail), f"{pane} is waiting for input\n"
+            waiting = a["status"] == "waiting" and not stale and (unreported or not timed or prompt)
             busy = running or stale or unreported or waiting
+        elif prompt:
+            waiting = True
+        if waiting and not through_input:
+            rc, screen, err = tmux_run(["capture-pane", "-p", "-t", pane])
+            if rc != 0:
+                return 2, "", err or f"cannot read the screen of {pane}\n"
+            tail = [ln for ln in screen.splitlines() if ln.strip()][-20:]
+            return 7, "".join(ln + "\n" for ln in tail), f"{pane} is waiting for input\n"
         if not busy:
             if read is not None:
                 read["round"] = a["round"]
@@ -476,13 +484,14 @@ def collect(fixture=None, now=None):
         children = data.get("children", {})
         get_cmdlines = lambda pid: children.get(pid, [])
         get_changed = lambda ps, now: {p: p in data.get("screen_changed", []) for p in ps}
+        get_open = lambda tx: tx in data.get("subagents_open", [])
         get_codex = lambda pane, pid, cwd: (
             tuple(data["codex"][pane]) if pane in data.get("codex", {}) else None,
             pane in data.get("codex_done", []),
             None,
         )
     else:
-        get_cmdlines, get_changed = processes.child_cmdlines, screen_changed
+        get_cmdlines, get_changed, get_open = processes.child_cmdlines, screen_changed, claude_log.subagent_open
 
         def get_codex(pane, pid, cwd):
             path = codex_log.codex_rollout(pid, cwd, panes)
@@ -591,8 +600,18 @@ def collect(fixture=None, now=None):
             )
 
     others = [a for t in towns.values() for a in t["agents"] if a["kind"] != "claude" and a["status"] == "idle"]
-    if others:
-        changed = get_changed([a["pane"] for a in others], now)
+    leads = [
+        a
+        for t in towns.values()
+        for a in t["agents"]
+        if a["kind"] == "claude" and a["status"] != "waiting" and a["transcript"] and get_open(a["transcript"])
+    ]
+    if others or leads:
+        changed = get_changed([a["pane"] for a in others + leads], now)
+        for a in leads:
+            c = changed.get(a["pane"])
+            if isinstance(c, tuple) and "claude" in c[1]:
+                a.update(status="waiting", reason="subagent")
         for a in others:
             c = changed.get(a["pane"])
             if isinstance(c, tuple):

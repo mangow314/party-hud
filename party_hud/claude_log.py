@@ -71,6 +71,18 @@ def summons_for(transcript, now):
     return out
 
 
+def subagent_open(transcript):
+    """True when a subagent of this transcript has not finished, however long its log has been quiet."""
+    for meta in glob.glob(os.path.join(transcript[: -len(".jsonl")], "subagents", "*.meta.json")):
+        try:
+            with open(meta) as f:
+                if not json.load(f).get("finished"):
+                    return True
+        except (OSError, ValueError):
+            continue
+    return False
+
+
 def cache_info(path):
     """(epoch of the last API call, cache TTL seconds, context tokens sent, usage limit), from the transcript tail; cached
     while the file is unchanged. usage limit = {"text", "end"} when the newest turn ended on Claude Code's usage-limit

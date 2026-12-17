@@ -230,7 +230,7 @@ set -g pane-border-format '#{?#{@party_role},#[reverse bold] #{@party_role} #[de
 
 | Agent | 狀態 | HP | SP |
 |---|---|---|---|
-| Claude Code | `~/.claude/sessions/*.json` | statusline 整合，或從 transcript 推估 | 從 transcript 讀快取 TTL |
+| Claude Code | `~/.claude/sessions/*.json`；子代理的權限提示停在畫面上時算等待中 | statusline 整合，或從 transcript 推估 | 從 transcript 讀快取 TTL |
 | Codex | 畫面有沒有變化；畫面停在核准提示時算等待中 | `~/.codex/sessions` 的 rollout 紀錄檔 | 不顯示 |
 | agy、Grok | 畫面有沒有變化 | `--` | 不顯示 |
 

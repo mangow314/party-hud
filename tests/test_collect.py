@@ -12,7 +12,7 @@ import unicodedata
 import pytest
 from screen import strip
 
-from party_hud import claude_log, codex_log, collect, common, render, sidebars
+from party_hud import claude_log, codex_log, collect, common, processes, render, sidebars
 
 FIXTURES = os.path.join(os.path.dirname(__file__), "fixtures")
 
@@ -237,6 +237,60 @@ def test_changing_screen_with_the_menu_text_keeps_agy_waiting(statuses, agy_menu
     for n in (100, 101):
         busy = statuses(("agy", "grok", "codex"), agy_menu + f"tick {n}", now=n)
     assert busy == {"agy": "waiting", "grok": "working", "codex": "working"}
+
+
+@pytest.fixture
+def lead(tmp_path, monkeypatch):
+    """Collect a lone Claude pane whose session is done, showing screen, with one subagent finished or not."""
+    tx = tmp_path / "s1.jsonl"
+    tx.write_text("")
+    (tmp_path / "s1" / "subagents").mkdir(parents=True)
+    meta = tmp_path / "s1" / "subagents" / "agent-a.meta.json"
+    (tmp_path / "s1" / "subagents" / "agent-a.jsonl").write_text("")
+    os.utime(tmp_path / "s1" / "subagents" / "agent-a.jsonl", (1, 1))
+    monkeypatch.setattr(collect, "read_tmux", lambda: tmux_panes("claude"))
+    monkeypatch.setattr(processes, "proc_tree", lambda pid: {"9"})
+    monkeypatch.setattr(claude_log, "transcript_for", lambda sid: str(tx))
+    monkeypatch.setattr(collect, "read_party", lambda pid: {})
+
+    def run(screen, finished=False, status="idle"):
+        meta.write_text(json.dumps({"agentType": "verifier", "finished": finished}))
+        sess = {"%1": {"pid": "9", "sid": "s1", "name": "lead", "status": status}}
+        monkeypatch.setattr(claude_log, "read_claude_sessions", lambda: sess)
+        monkeypatch.setattr(collect, "tmux", lambda *args: screen)
+        return next(a for t in collect.collect()["towns"] for a in t["agents"])
+
+    return run
+
+
+@pytest.fixture
+def sub_ask():
+    return fixture_text("claude-subagent-permission.txt")
+
+
+def test_claude_with_a_subagent_on_a_permission_prompt_is_waiting_for_the_subagent(lead, sub_ask):
+    a = lead(sub_ask)
+    assert (a["status"], a.get("reason")) == ("waiting", "subagent")
+
+
+def test_claude_subagent_quiet_for_over_15_min_on_a_prompt_is_still_waiting(lead, sub_ask):
+    a = lead(sub_ask)
+    assert a["summons"] == []
+    assert a["status"] == "waiting"
+
+
+def test_claude_with_a_subagent_and_no_prompt_on_screen_keeps_its_status(lead, sub_ask):
+    a = lead(sub_ask[: sub_ask.index(" Do you want")])
+    assert (a["status"], a.get("reason")) == ("idle", None)
+
+
+def test_claude_prompt_text_on_screen_with_no_subagent_open_is_not_waiting(lead, sub_ask):
+    assert lead(sub_ask, finished=True)["status"] == "idle"
+
+
+def test_claude_already_waiting_on_its_own_prompt_has_no_subagent_reason(lead, sub_ask):
+    a = lead(sub_ask, status="waiting")
+    assert (a["status"], a.get("reason")) == ("waiting", None)
 
 
 def rollout(folder, name, *events):

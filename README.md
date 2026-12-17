@@ -259,7 +259,7 @@ Set these in `~/.tmux.conf` before the plugin loads.
 
 | Agent | Status | HP | SP |
 |---|---|---|---|
-| Claude Code | `~/.claude/sessions/*.json` | statusline integration, or estimated from the transcript | prompt cache TTL from the transcript |
+| Claude Code | `~/.claude/sessions/*.json`; waiting while a subagent's permission prompt is on the screen | statusline integration, or estimated from the transcript | prompt cache TTL from the transcript |
 | Codex | screen changes; waiting while its approval prompt is on the screen | rollout file in `~/.codex/sessions` | not shown |
 | agy, Grok | screen changes | `--` | not shown |
 

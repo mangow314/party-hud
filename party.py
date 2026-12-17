@@ -43,7 +43,8 @@ def ask(pane, text):
         return 4, "", f"not a known agent: {pane}\n"
     if lead and lead != os.environ.get("TMUX_PANE", "") and pane_values(lead)[0] is not None:
         return 6, "", f"{pane} is crew of {lead}\n"
-    if agent["status"] == "waiting" and agent.get("reason") != "limited" and not turn_answered(agent):
+    reason = agent.get("reason")
+    if agent["status"] == "waiting" and (reason == "subagent" or (reason != "limited" and not turn_answered(agent))):
         return 6, "", f"{pane}: waiting for input, not sent\n"
     sent = time.time()
     # one bracketed paste, then Enter: codex takes an Enter right after typed keys as a newline
