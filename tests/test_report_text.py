@@ -291,6 +291,32 @@ def test_after_waiting_lead_with_subagents_running_and_no_newer_report_gives_7(f
     assert not fk.waits()
 
 
+def test_after_lead_waiting_on_a_subagent_prompt_gives_7_even_with_a_newer_report(fk):
+    rc, out, err = fk.run_waiting(A + 3, A + 2, "claude", [{"type": "verifier"}], reason="subagent")
+    assert rc == 7
+    assert out == SCREEN_TAIL
+    assert "%5 is waiting for input" in err
+    assert not fk.waits()
+
+
+def test_wait_without_after_lead_waiting_on_a_subagent_prompt_gives_7(fk):
+    member = agent("waiting", [{"type": "verifier"}], reason="subagent")
+    fk.mp.setattr(collect, "get_snapshot", lambda: {"t": A, "towns": [{"agents": [member]}]})
+    fk.tmux(screen="".join(f"line {i}\n\n" for i in range(30)))
+    fk.mp.setattr(collect, "report_for", lambda a: {"text": "old answer", "end": A})
+    assert collect.report_text("%5", True, 0.3)[0] == 7
+    assert not fk.waits()
+
+
+def test_through_input_keeps_waiting_past_a_subagent_prompt(fk):
+    member = agent("waiting", [{"type": "verifier"}], reason="subagent")
+    fk.mp.setattr(collect, "get_snapshot", lambda: {"t": A + 3, "towns": [{"agents": [member]}]})
+    fk.tmux()
+    fk.mp.setattr(collect, "report_for", lambda a: {"text": "old answer", "end": A + 2})
+    assert collect.report_text("%5", True, 0.3, A, through_input=True)[0] == 3
+    assert fk.waits()
+
+
 def test_after_waiting_lead_with_an_unanswered_finished_subagent_and_no_newer_report_gives_7(fk, finished_subagent):
     tx, log = finished_subagent
     os.utime(log, (200, 200))
@@ -469,6 +495,13 @@ def test_ask_sends_to_a_waiting_claude_whose_newest_turn_is_answered(monkeypatch
 def test_ask_refuses_a_waiting_claude_with_an_older_answer_only(monkeypatch, tmp_path, newest):
     tx = records.transcript(tmp_path, *records.turn(), newest)
     calls = fake_ask(monkeypatch, "%5", status="waiting", transcript=tx)
+    assert party.ask("%5", "hi") == (6, "", "%5: waiting for input, not sent\n")
+    assert only_looked_up(calls)
+
+
+def test_ask_refuses_a_lead_whose_subagent_waits_on_a_prompt_even_after_an_answered_turn(monkeypatch, tmp_path):
+    tx = records.transcript(tmp_path, *records.turn())
+    calls = fake_ask(monkeypatch, "%5", status="waiting", transcript=tx, reason="subagent")
     assert party.ask("%5", "hi") == (6, "", "%5: waiting for input, not sent\n")
     assert only_looked_up(calls)
 
