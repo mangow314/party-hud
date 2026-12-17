@@ -135,7 +135,7 @@ def test_summon_read_only_codex_runs_with_a_read_only_sandbox(tm, tmp_path):
 
 def test_summon_read_only_default_crew_session_gets_the_read_only_command(tm, tmp_path):
     sidebars.summon("claude", str(tmp_path), False, 5, True)
-    assert any(c[0] == "new-session" and c[-1] == "claude --disallowedTools Edit,Write,NotebookEdit" for c in tm.calls)
+    assert any(c[0] == "new-session" and c[-1] == collect.READ_ONLY_CMDS["claude"] for c in tm.calls)
 
 
 def test_summon_read_only_claude_denies_edit_tools_without_plan_mode(tm, tmp_path):
@@ -144,7 +144,34 @@ def test_summon_read_only_claude_denies_edit_tools_without_plan_mode(tm, tmp_pat
     cmd = tm.opened()[-1]
     assert "plan" not in cmd
     assert "--permission-mode" not in cmd
-    assert cmd == "claude --disallowedTools Edit,Write,NotebookEdit"
+    assert cmd.startswith("claude --disallowedTools Edit,Write,NotebookEdit,")
+
+
+@pytest.mark.parametrize(
+    "tool",
+    [
+        "mcp__claude_ai_Gmail__send_message",
+        "mcp__claude_ai_Gmail__reply",
+        "mcp__claude_ai_Gmail__forward",
+        "mcp__plugin_discord_discord__reply",
+        "mcp__plugin_telegram_telegram__reply",
+        "mcp__claude-artifacts__publish_version",
+        "mcp__claude-artifacts__publish_files",
+        "mcp__claude-artifacts__edit_version",
+        "mcp__claude_ai_Claude_Docs__create",
+        "mcp__claude_ai_Claude_Docs__update",
+        "CronCreate",
+        "RemoteTrigger",
+        "PushNotification",
+        "SendUserFile",
+    ],
+)
+def test_summon_read_only_claude_denies_tools_that_send_or_publish(tm, tmp_path, tool):
+    sidebars.summon("claude", str(tmp_path), False, 5, True, True)
+    denied = shlex.split(tm.opened()[-1])
+    assert denied[:2] == ["claude", "--disallowedTools"]
+    assert len(denied) == 3
+    assert tool in denied[2].split(",")
 
 
 @pytest.mark.parametrize(

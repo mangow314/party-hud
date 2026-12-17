@@ -115,7 +115,7 @@ python3 ~/.tmux/plugins/party-hud/party.py --dismiss PANE
 `--report-text --wait --after` exits 7 when the member stops at a prompt for input; add `--through-input` to keep waiting through it until a new report, a usage limit or the timeout.
 `--ask` sends nothing (exit 6) to a member of another lead whose pane still exists, or to an agent stopped at a prompt for input, such as a permission prompt. An agent stopped only by its usage limit (`limit`) can be asked, for example after you switch it to another model with `/model`.
 Every round is saved; after `--dismiss` you can still read a lead's last rounds in Party Select (`[`, `]`, `Enter`).
-`--read-only` makes codex read-only through its sandbox; claude starts without its file-editing tools (Bash can still write); grok and agy use their own plan mode, which the agent enforces itself.
+`--read-only` makes codex read-only through its sandbox; claude starts without its file-editing tools and the tools that send mail or messages or publish (Bash can still write); grok and agy use their own plan mode, which the agent enforces itself.
 `--summon AGENT --model MODEL` starts the member on that model (the agent's own model option) and saves it with each round.
 `--list --json` only reads: it prints every agent as one JSON array with `pane`, `kind`, `name`, `status`, `cwd`, `lead` (the lead's pane, `null` without one) and `role` (the pane's role label, `null` without one).
 
