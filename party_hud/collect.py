@@ -61,7 +61,7 @@ SUMMON_CMDS = {**AGENT_CMDS, "codex": "codex -c check_for_update_on_startup=fals
 
 
 READ_ONLY_CMDS = {
-    "claude": "claude --permission-mode plan",
+    "claude": "claude --disallowedTools Edit,Write,NotebookEdit",
     "codex": SUMMON_CMDS["codex"] + " -s read-only",
     "agy": "agy --mode plan",
     "grok": "grok --permission-mode plan",
