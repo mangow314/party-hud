@@ -60,13 +60,15 @@ on one shared tmux server, each step building on the last, so run them as a whol
 ## Images
 
 See [ASSETS.md](ASSETS.md). To regenerate from scratch, run ComfyUI with the three models listed there and run
-all three scripts. To rebuild only `art/`, download `party-hud-raw-art.tar.gz` from a release, extract it with
+these scripts. To rebuild only `art/`, download `party-hud-raw-art.tar.gz` from a release, extract it with
 `tar -xzf party-hud-raw-art.tar.gz -C scripts/art` and skip `generate.py`.
 
 ```bash
 python3 scripts/art/generate.py        # raw images -> scripts/art/raw/
+python3 scripts/art/thief_cloth.py     # thief's clothes -> scripts/art/raw/portrait-thief.png
 python3 scripts/art/decor.py           # portraits  -> art/
 python3 scripts/art/crest_compose.py   # crests     -> art/
+python3 scripts/art/mini.py            # mini portraits -> art/
 ```
 
 New art must be CC0-compatible and must not imitate a specific existing game, character or artist.
