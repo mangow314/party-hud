@@ -18,9 +18,12 @@ def post(path, body):
 
 
 def graph(job):
-    """Text-to-image graph for FLUX.2 [klein] 4B (step-distilled: 4 steps, cfg 1, empty negative prompt)."""
+    """Graph for FLUX.2 [klein] 4B (step-distilled: 4 steps, cfg 1, empty negative prompt).
+
+    Text-to-image, or an edit of raw/<reference> when the job has a "reference".
+    """
     w, h = job["width"], job["height"]
-    return {
+    nodes = {
         "1": {
             "class_type": "UNETLoader",
             "inputs": {"unet_name": "flux-2-klein-4b.safetensors", "weight_dtype": "default"},
@@ -56,9 +59,33 @@ def graph(job):
             "inputs": {"images": ["12", 0], "filename_prefix": f"party-hud/{job['name']}"},
         },
     }
+    if "reference" in job:
+        nodes["14"] = {"class_type": "LoadImage", "inputs": {"image": job["reference"]}}
+        nodes["15"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["14", 0], "vae": ["3", 0]}}
+        nodes["16"] = {"class_type": "ReferenceLatent", "inputs": {"conditioning": ["4", 0], "latent": ["15", 0]}}
+        nodes["17"] = {"class_type": "ReferenceLatent", "inputs": {"conditioning": ["5", 0], "latent": ["15", 0]}}
+        nodes["10"]["inputs"].update(positive=["16", 0], negative=["17", 0])
+    return nodes
+
+
+def upload(name):
+    """Send raw/<name> to ComfyUI's input folder."""
+    with open(os.path.join(RAW, name), "rb") as f:
+        image = f.read()
+    part = '--part\r\nContent-Disposition: form-data; name="%s"%s\r\n\r\n'
+    body = (
+        (part % ("overwrite", "") + "true\r\n" + part % ("image", f'; filename="{name}"')).encode()
+        + image
+        + b"\r\n--part--\r\n"
+    )
+    urllib.request.urlopen(
+        urllib.request.Request(URL + "/upload/image", body, {"Content-Type": "multipart/form-data; boundary=part"})
+    ).close()
 
 
 def run(job):
+    if "reference" in job:
+        upload(job["reference"])
     pid = post("/prompt", {"prompt": graph(job)})["prompt_id"]
     for _ in range(900):
         hist = json.load(urllib.request.urlopen(f"{URL}/history/{pid}"))
@@ -85,6 +112,9 @@ if __name__ == "__main__":
     with open(os.path.join(HERE, "prompts.json")) as f:
         jobs = json.load(f)
     for job in jobs:
+        if "reference" in job:
+            print("skip (thief_cloth.py runs it)", job["name"])
+            continue
         if os.path.exists(os.path.join(RAW, job["name"] + ".png")):
             print("skip (exists)", job["name"])
             continue

@@ -36,6 +36,19 @@
   "cfg": 1.0
  },
  {
+  "name": "thief-cloth-edit",
+  "reference": "thief-cloth-draft.png",
+  "text": "Finish this drawing. The lower part of the scarf, the dark charcoal cloth tunic and the lower ends of the two brown shoulder straps are a rough draft: draw them properly in exactly the same style as the hood. The scarf is the same dark cloth as the hood and hangs in soft loose folds over the chest. The tunic is soft dark charcoal cloth, the same colour as the hood, with a few natural folds, fine black ink hatching in the shadows and soft watercolor shading, sloping cloth shoulders and long sleeves. The front of the tunic is plain cloth with nothing on it. Nothing behind the hood and shoulders. Keep the hood, silver hair, eyes, mask, scarf, pose, framing, dark navy background and the two brown shoulder straps with their steel buckles exactly the same. Same black ink linework, hatching and watercolor wash on paper grain.",
+  "seed": 20002,
+  "width": 768,
+  "height": 768,
+  "batch": 4,
+  "pick": 1,
+  "steps": 4,
+  "sampler": "euler",
+  "cfg": 1.0
+ },
+ {
   "name": "portrait-cleric",
   "text": "japanese RPG character illustration of a gentle cleric woman with long blonde hair, a white hood and a golden circlet, bold expressive black ink linework with uneven line weight, loose sketchy pen strokes, visible hatching and cross-hatching for shadows, light transparent watercolor wash with soft bleeding edges and pigment blooms, visible watercolor paper grain, limited muted palette, stylized anime-influenced face with simple features, strong clean silhouette, head and shoulders bust, three-quarter view, plain dark navy background, centered, no text",
   "seed": 8003,
