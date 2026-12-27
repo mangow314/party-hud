@@ -253,4 +253,4 @@ pane 的指令是上面這些 agent，或它的子行程裡有這些 agent，就
 ## 致謝與授權
 
 - 程式碼：[MIT](LICENSE)。
-- 圖片：[CC0](art/LICENSE)，在本機用 FLUX.2 [klein] 4B（Apache-2.0）生成。提示詞、seed 和完整流程寫在 [ASSETS.md](ASSETS.md)。
+- 圖片：[CC0](art/LICENSE)，在本機用 FLUX.2 [klein] 4B（Apache-2.0）生成。三張盜賊頭像例外：用 Google Gemini 畫的，不在 CC0 範圍內。提示詞、seed 和完整流程寫在 [ASSETS.md](ASSETS.md)。

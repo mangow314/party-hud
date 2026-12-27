@@ -282,5 +282,6 @@ status is used too. Everything is read locally; nothing is sent anywhere. Detail
 
 ## Credits and license
 
-Code: [MIT](LICENSE). Images: [CC0](art/LICENSE), generated locally with FLUX.2 [klein] 4B (Apache-2.0);
-prompts, seeds and the full pipeline are in [ASSETS.md](ASSETS.md).
+Code: [MIT](LICENSE). Images: [CC0](art/LICENSE), generated locally with FLUX.2 [klein] 4B (Apache-2.0),
+except the three thief portraits, made with Google Gemini and not covered by the CC0 dedication; prompts, seeds and the
+full pipeline are in [ASSETS.md](ASSETS.md).
